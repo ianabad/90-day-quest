@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>90-Day Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: one column. Header with level + XP, tab row, then the Today view as three quest cards. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --fg:#151a21; --muted:#59646f; --line:#dce2e8;
+  --accent:#0b7a63; --accent-ink:#ffffff; --chip:#e8eef3;
+  --money:#17703f; --school:#2457c0; --shep:#9a5a05; --warn:#b3261e;
+  --moneybg:#e3f4ea; --schoolbg:#e4ecfb; --shepbg:#fbefd9;
+  --font-head:"Space Grotesk",system-ui,sans-serif; --font-body:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1218; --surface:#151c24; --fg:#e8edf3; --muted:#9aa6b3; --line:#27313c;
+    --accent:#3fd0aa; --accent-ink:#06231c; --chip:#1f2933;
+    --money:#5ad493; --school:#8bb2ff; --shep:#f2b657; --warn:#ff8a80;
+    --moneybg:#12261c; --schoolbg:#152238; --shepbg:#2b2112; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#0d1218; --surface:#151c24; --fg:#e8edf3; --muted:#9aa6b3; --line:#27313c;
+    --accent:#3fd0aa; --accent-ink:#06231c; --chip:#1f2933;
+    --money:#5ad493; --school:#8bb2ff; --shep:#f2b657; --warn:#ff8a80;
+    --moneybg:#12261c; --schoolbg:#152238; --shepbg:#2b2112; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 56px}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-end}
+.hud{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:min(100%,300px);flex:1 1 300px;display:flex;flex-direction:column;gap:8px}
+.hudrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hudrow b{color:var(--fg);font-family:var(--font-head);font-size:16px}
+.bar{height:10px;border-radius:99px;background:var(--chip);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.daybar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.daybar .sub{color:var(--muted);font-size:13px}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.boss{background:var(--shepbg);color:var(--shep);padding:10px 12px;border-radius:8px;font-weight:600}
+.tag{display:inline-block;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tag.m{background:var(--moneybg);color:var(--money)}.tag.s{background:var(--schoolbg);color:var(--school)}.tag.p{background:var(--shepbg);color:var(--shep)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mins{font-size:13px;color:var(--muted)}
+.qtext{font-size:16px}
+.tiny{font-size:13px;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--warn)}
+.quest.done{opacity:.92}
+.minmode .qtext{display:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toggle{display:flex;gap:8px;align-items:center;font-weight:600}
+input[type=text],input[type=date],input[type=number],textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;max-width:100%}
+textarea{width:100%;min-height:80px}
+.timer{font-family:var(--font-head);font-size:34px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.gh{font-size:11px;text-align:center;color:var(--muted);font-weight:600}
+.cell{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-weight:600;font-size:13px;cursor:pointer;padding:0}
+.cell.done{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cell.part{background:var(--moneybg);color:var(--money)}
+.cell.miss{border-style:dashed;color:var(--muted)}
+.cell.boss{outline:2px solid var(--shep);outline-offset:1px}
+.cell.sel{box-shadow:0 0 0 3px var(--fg)}
+.cell.today{border-color:var(--fg);border-width:2px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+td input{width:70px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.check input{margin-top:4px;width:18px;height:18px;flex:0 0 auto}
+.check.off span{text-decoration:line-through;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;max-width:90vw;text-align:center;z-index:20}
+.pl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;margin:0;padding:0}
+.note{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(function(){
+"use strict";
+var PRESET=window.QUEST_PRESET||{};
+var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var SEASONS=["Season 1 · Lay the foundation","Season 2 · Run the race","Season 3 · Reap the harvest"];
+var BOSS={28:"Month 1 boss: add up your numbers and write what worked.",56:"Month 2 boss: add up your numbers and write what worked.",90:"Final boss: make your decision about the next 90 days."};
+var BANNER=["Builder Monday: your biggest focus block. Protect tonight for rest.","Study Tuesday: money, school and message study.","Church day: short quests around your shift.","Church day: short quests around your shift.","Church day: short quests around your shift.","Prep day: keep it light and rehearse Sunday.","Service day: tiny quests only. Rest tonight."];
+var MM=[90,60,25,25,25,20,10], SM=[90,90,40,40,30,20,20], PM=[15,45,20,10,10,30,5];
+var TINY={m:"Do 5 minutes of today's money task, or send 1 proposal.",s:"Open the material and read one page.",p:"Pray for 2 minutes."};
+var LV=[[0,"Apprentice"],[300,"Builder"],[700,"Craftsman"],[1200,"Outreach Warrior"],[1800,"Closer"],[2500,"Faithful Steward"],[3300,"Master Builder"],[4200,"Shepherd-Entrepreneur"],[5200,"Kingdom Craftsman"],[6300,"Overcomer"]];
+var LINKS={
+ whales:["Open Whales","https://www.skool.com/upwork-whales"],
+ uwProposals:["Upwork: write proposals","https://www.upwork.com/resources/write-proposals-freelancer-advice"],
+ uwNew:["Upwork: new freelancer tips","https://www.upwork.com/resources/new-freelancer-tips"],
+ uwClients:["Upwork: get clients","https://www.upwork.com/resources/how-to-get-clients-as-a-freelancer"],
+ fiverr:["Fiverr: optimize your gig","https://blog.fiverr.com/post/how-to-optimize-your-gigs-to-maximize-your-sales"],
+ flux:["Flux Academy: freelancing","https://flux-academy.com/courses/freelancing-for-web-designers"],
+ pct:["Pro Church Tools","https://podcasts.apple.com/podcast/id848673237"],
+ churchfront:["Churchfront","https://churchfront.com/about/"]
+};
+function yt(q){return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);}
+function bible(ref){return "https://www.biblegateway.com/passage/?version=NIV&search="+encodeURIComponent(ref);}
+
+/* Money quests, Monday to Saturday, for each of 13 weeks: [task, youtube search, link key] */
+var WEEKS=[
+ {n:"Clear the deck",wl:"Profile",m:[
+  ["Join the Whales community, fill in its onboarding form to get your custom roadmap, then work through the Let Go tab (about 90 minutes).","","whales"],
+  ["Message Faith Life for permission to show their site. Screenshot the old and new homepages. Start a Case study note: problem, what you built, result.","",""],
+  ["Watch the first Profile lesson in Whales. Write down 10 things to fix on your Upwork profile.","","whales"],
+  ["Paste the new Upwork title and overview from motivefold-fiverr-upwork.md and save it.","upwork profile overview tips for freelancers",""],
+  ["Update skills, education and rate (the new rate in the file is a suggestion). Do your Friday review: write one win.","",""],
+  ["Open the Parking Lot tab. Hide the free Skool groups you never open so they stop pulling you away.","",""]],
+  sh:{th:"Prayer",ps:"Matthew 6:5-15",act:"Pray for 15 minutes before your shift. Write a list of 10 people to pray for.",q:"how pastors build a daily prayer habit"}},
+ {n:"Build proof",wl:"Profile",m:[
+  ["Build concept site #1: a nonprofit homepage. Screenshot it on a laptop and a phone. Label it 'Concept project'.","wordpress nonprofit website tutorial",""],
+  ["Finish the Faith Life case study and add it to your Upwork portfolio, only if they said yes.","how to write a web design case study","flux"],
+  ["Build concept site #2: a small business before and after. One homepage is enough.","website redesign before and after wordpress",""],
+  ["Publish Fiverr Gig 1 (church website) using the packages in motivefold-fiverr-upwork.md.","how to create a fiverr gig","fiverr"],
+  ["Publish Fiverr Gig 2 (WordPress redesign) and record a 30 to 45 second gig video. Friday review.","fiverr gig video tips",""],
+  ["Add the 2 Project Catalog listings on Upwork. Send your first 3 proposals.","upwork project catalog how to","uwNew"]],
+  sh:{th:"The Word",ps:"Psalm 119:9-16",act:"Read one Psalm slowly before your shift. Memorize one verse.",q:"how to read the Bible slowly and meditate"}},
+ {n:"First volume",wl:"Proposals",m:[
+  ["Whales Proposals lessons. Build a proposal skeleton: a first line about THEIR site, one proof point, one question. Send 5 proposals.","upwork proposal tips that win jobs","uwProposals"],
+  ["Record a 60-second screen review of one prospect's site with two fixes. Attach it to your best-fit proposal. Send 5 proposals.","how to record a website audit video for clients",""],
+  ["Send 4 proposals: WordPress, redesign, nonprofit, church.","",""],
+  ["Send 4 proposals. Log each one in the Scoreboard tab.","",""],
+  ["Send 4 proposals. Friday review: how many replies so far?","",""],
+  ["Follow up on 3 proposals that were viewed but not answered.","how to follow up on an upwork proposal",""]],
+  sh:{th:"Preaching clarity",ps:"2 Timothy 4:1-5",act:"Write the one big idea of Sunday's message in one sentence.",q:"how to find the big idea of a sermon"}},
+ {n:"Tune it",wl:"Proposals",m:[
+  ["Rewrite your 2 weakest proposal openings using what you learned. Send 5 proposals.","",""],
+  ["Attend one Whales live call this week and ask about your best proposal. Send 5 proposals.","","whales"],
+  ["Send 4 proposals. Check Fiverr messages and answer within an hour.","",""],
+  ["Send 4 proposals. Make Fiverr gig image #1 with a Faith Life mockup.","canva fiverr gig image tutorial",""],
+  ["Send 4 proposals. Friday review: top 3 lessons from the month.","",""],
+  ["Boss prep: update the Scoreboard for weeks 1 to 4. Follow up with 3 leads.","",""]],
+  sh:{th:"Pastoral care",ps:"John 10:11-18",act:"Call or visit 2 people who haven't been in lately.",q:"pastoral care visitation tips for pastors"}},
+ {n:"Go direct",wl:"Proposals",m:[
+  ["Make a list of 30 churches with outdated sites. Write 3 fixes for each of the first 10. Send 5 proposals.","how to find clients for web design",""],
+  ["Record 5 short audit videos (60 seconds each) for 5 churches from your list. Send 5 proposals.","",""],
+  ["Send 3 audit videos to pastors or office admins by email or Facebook message. No hard pitch. Send 4 proposals.","cold outreach message for web designers",""],
+  ["Post your first before/after Reel (Faith Life, with permission). End with the AUDIT call to action. Send 4 proposals.","before and after website reel",""],
+  ["Send 3 more audit videos. Send 4 proposals. Friday review.","",""],
+  ["Post one useful website tip in a ministry Skool or Facebook group you already belong to. Follow its rules and don't pitch.","",""]],
+  sh:{th:"Hospitality",ps:"Romans 12:9-13",act:"Walk your church's first-time visitor path (parking, greeter, kids' check-in) and list 3 fixes.",q:"church first time guest experience tips"}},
+ {n:"Learn to close",wl:"Sales",m:[
+  ["Whales Sales lessons. Write your 5 discovery questions. Send 5 proposals.","sales call discovery questions for freelancers","whales"],
+  ["Practice a mock sales call out loud and record yourself. Write a one-page price sheet from your three packages.","sales call roleplay for freelancers",""],
+  ["Answer every message and interview request within a few hours. Offer a short call to every interested lead. Send 4 proposals.","",""],
+  ["Take any calls that are booked. Send a recap with a fixed price within 24 hours.","",""],
+  ["Review your pipeline: list every lead and its next step. Follow up on all open conversations.","",""],
+  ["Post Reel #2: a quick fix, like putting service times at the top of the homepage.","church website mistakes","pct"]],
+  sh:{th:"Leadership",ps:"Exodus 18:13-27",act:"Hand one task to someone else and let them own it.",q:"pastor delegation and leadership teams"}},
+ {n:"Price with confidence",wl:"Sales",m:[
+  ["Watch a value-based pricing video, then decide whether your prices stay or go up. Write 3 package options for your best lead. Send 5 proposals.","Chris Do value based pricing web design",""],
+  ["Bring one real deal to the Whales live call and ask for feedback on your price.","","whales"],
+  ["Send 3 proposals with fixed-price milestones.","",""],
+  ["Follow up with every lead older than 3 days. Send 3 proposals.","",""],
+  ["Friday review: what is your open pipeline worth in dollars?","",""],
+  ["Post Reel #3: behind the build, a 30-second sped-up page build.","",""]],
+  sh:{th:"Listening",ps:"James 1:19-27",act:"Ask one person a real question and keep asking follow-ups without trying to fix anything.",q:"pastoral counseling listening skills"}},
+ {n:"Close the first deals",wl:"Sales",m:[
+  ["Pick your 3 warmest leads. Send each one a clear next step: a short proposal or a deposit request.","how to close a freelance client",""],
+  ["Write a simple agreement with 50% upfront. On Upwork, use fixed-price milestones.","freelance contract template web design",""],
+  ["Send 4 new proposals. Check Fiverr messages.","",""],
+  ["Send 5 more audit videos to churches.","",""],
+  ["Friday review. No paid job yet? Change one lever (offer, price or first line) with help from Whales, not the whole business.","","whales"],
+  ["Season 2 boss prep: update the Scoreboard for weeks 5 to 8 and write what worked.","",""]],
+  sh:{th:"Discipleship",ps:"2 Timothy 2:1-7",act:"Invite one person into a weekly one-on-one conversation.",q:"how to disciple someone one on one"}},
+ {n:"Do great work",wl:"Delivery",m:[
+  ["Have a client? Write the scope checklist and send a kickoff message. No client yet? Send 5 proposals and 3 audit videos.","web design client kickoff process","whales"],
+  ["Client: do one 90-minute focus block of the build, then send a short status video. No client: send 5 proposals.","",""],
+  ["Reply to your client and send 3 proposals. Keep the pipeline full while you deliver.","",""],
+  ["Client: finish one milestone. No client: record 3 audit videos.","",""],
+  ["Client: send the milestone for review. Friday review.","",""],
+  ["Light day: answer messages and log your numbers.","",""]],
+  sh:{th:"Digital ministry",ps:"Colossians 4:2-6",act:"Cut one 60-second clip from last Sunday's message and post it.",q:"church sermon clips for social media"}},
+ {n:"Reviews and care plans",wl:"Delivery",m:[
+  ["Finish and hand off the site with a short video walkthrough. Ask for a review.","how to hand off a website to a client",""],
+  ["Offer the monthly care plan to every finished client (suggested $75 to $150 a month).","website maintenance plan pricing",""],
+  ["Ask every happy client for a testimonial and add it to your gigs and profile. Send 3 proposals.","",""],
+  ["Add the finished project to your portfolio, with permission.","",""],
+  ["Friday review: reviews, care plans and income this month.","",""],
+  ["Follow up on any open leads.","",""]],
+  sh:{th:"Rest",ps:"Mark 6:30-32",act:"Take one real 2-hour rest block with your phone off.",q:"pastor burnout rest and sabbath"}},
+ {n:"Add the media offer",wl:"Delivery",m:[
+  ["Pitch weekly sermon editing to each church client as the media add-on.","church sermon video editing workflow","churchfront"],
+  ["Make one sample edit: a short clip from one of your own sermons.","",""],
+  ["Publish Fiverr Gig 3 (church sermon editing) only if Gigs 1 and 2 are live. Send 3 proposals.","",""],
+  ["Send the sample clip to 3 church contacts.","",""],
+  ["Friday review: which offer is selling best? Do more of that.","",""],
+  ["Post Reel #5: a sermon clip as a sample of what you can do.","",""]],
+  sh:{th:"Vision",ps:"Habakkuk 2:1-3",act:"Write your church's one-year vision in three sentences and share it with one leader.",q:"how to cast vision as a pastor"}},
+ {n:"Build systems",wl:"Scaling",m:[
+  ["Whales Scaling lessons. Save templates for proposals, audits and kickoff messages.","freelance business systems and templates","whales"],
+  ["Ask every happy client for 2 referrals. Pastor friends count.","",""],
+  ["Raise the price of your Basic and Standard packages for new clients. Send 3 proposals.","",""],
+  ["Write your weekly routine as a checklist so you can keep it going without this plan.","",""],
+  ["Friday review: what repeats? Template it or automate it.","",""],
+  ["Light day: answer messages and log your numbers.","",""]],
+  sh:{th:"Hard seasons",ps:"2 Corinthians 1:3-7",act:"Write an encouragement note to someone in a hard season.",q:"how to comfort someone who is grieving as a pastor"}},
+ {n:"Decide",wl:"Scaling",m:[
+  ["Add up income for each month so far, and your monthly recurring income (care plans and retainers).","",""],
+  ["Write your next 90-day plan: one offer, one channel, one number.","",""],
+  ["Open your Parking Lot and mark each idea Yes or No. The default is No.","",""],
+  ["Write your step-back rule: how many months at what income would let you reduce your pastor hours?","",""],
+  ["Friday review: write your top 3 wins and top 3 lessons.","",""],
+  ["Final boss: make your decision and tell one trusted person.","",""]],
+  sh:{th:"Finishing well",ps:"2 Timothy 4:6-8",act:"Share 3 lessons from these 90 days with a mentor or trusted leader.",q:"pastor mentor and accountability"}}
+];
+var SCHOOL_V=["Watch or read the next lecture. Write 5 bullet notes.","Read the assigned chapter and answer 3 questions in your own words.","Work on your next assignment: two focused 25-minute rounds.","Review your notes, quiz yourself, and submit anything due."];
+var SUN_MONEY="10-minute weekly reset: look at next week's three biggest tasks and put them in your phone calendar.";
+
+var DAYS=[];
+(function(){
+ for(var n=1;n<=90;n++){
+  var w=Math.floor((n-1)/7), wd=(n-1)%7, W=WEEKS[w], sh=W.sh, m, ml=null, ylink="";
+  if(wd<6){m=W.m[wd][0];ylink=W.m[wd][1];ml=W.m[wd][2];}else{m=SUN_MONEY;}
+  var s=wd===5?"Catch-up: finish whatever is due in the next 7 days.":wd===6?"Optional: 20 minutes of reading for the course you enjoy most.":SCHOOL_V[w%4];
+  var p=[
+   "Rest and reflect (15 min): thank God for 3 things. Read "+sh.ps+".",
+   "Study (45 min): read "+sh.ps+" and note 3 observations for your next message or lesson.",
+   "On your shift: "+sh.act,
+   "Pray by name for 5 people from your list (10 min).",
+   "Check in with 2 people by call or text (10 min).",
+   "Say Sunday's message out loud once (30 min).",
+   "Serve fully. After the service, write one lesson learned (5 min)."][wd];
+  DAYS.push({n:n,w:w,wd:wd,season:w<4?0:w<8?1:2,m:m,my:ylink,ml:ml,s:s,p:p,py:sh.q,ps:sh.ps,
+    boss:BOSS[n]||"",fri:wd===4,mm:MM[wd],sm:SM[wd],pm:PM[wd]});
+ }
+})();
+
+/* ---------- state ---------- */
+var KEY="quest90.v1";
+var mem=null;
+function pad(x){return (x<10?"0":"")+x;}
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function parse(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2]);}
+function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+function nextMonday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),k=(x.getDay()+6)%7;return k===0?x:addDays(x,7-k);}
+function fresh(){
+ var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
+ while(sc.length<5)sc.push("School "+(sc.length+1));
+ return {v:1,start:iso(nextMonday(new Date())),days:{},schools:sc,courses:{},park:[],score:{},letgo:{},minMode:false,reward:"",theme:""};
+}
+var S=load();
+function load(){
+ var base=fresh();
+ try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)base[k]=o[k];}}catch(e){}
+ return base;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function ds(n){return S.days[n]||(S.days[n]={m:0,s:0,p:0,f:0});}
+function req(d){return d.wd===6?["m","p"]:["m","s","p"];}
+function dayXP(d){
+ var st=S.days[d.n];if(!st)return 0;var x=0,all=true;
+ ["m","s","p"].forEach(function(k){x+=st[k]===2?20:st[k]===1?10:0;});
+ req(d).forEach(function(k){if(!st[k])all=false;});
+ if(all)x+=15;
+ if(st.f)x+=d.boss?100:d.fri?25:0;
+ return x;
+}
+function totalXP(){var t=0;DAYS.forEach(function(d){t+=dayXP(d);});return t;}
+function level(xp){var i=0;for(var j=0;j<LV.length;j++)if(xp>=LV[j][0])i=j;
+ var nxt=LV[i+1];return {i:i,name:LV[i][1],from:LV[i][0],to:nxt?nxt[0]:null};}
+function dayStatus(d,tIdx){
+ var st=S.days[d.n]||{},any=st.m||st.s||st.p,all=req(d).every(function(k){return st[k];});
+ if(all)return "done"; if(any)return "part"; if(d.n<tIdx)return "miss"; return "todo";
+}
+function todayIdx(){
+ var a=parse(S.start),b=new Date();b=new Date(b.getFullYear(),b.getMonth(),b.getDate());
+ return Math.round((b-a)/864e5)+1;
+}
+function streak(){
+ var t=Math.min(todayIdx(),90),c=0,lastMiss=-99,i;
+ if(t<1)return 0;
+ for(i=t;i>=1;i--){
+  var st=S.days[i]||{},did=st.m||st.s||st.p;
+  if(did){c++;continue;}
+  if(i===t)continue; /* today isn't over yet */
+  if(lastMiss-i>=7||lastMiss===-99){lastMiss=i;continue;} /* one grace day per week */
+  break;
+ }
+ return c;
+}
+
+/* ---------- ui ---------- */
+var ui={tab:"today",day:null,timer:1500,timerOn:false,tid:null};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function fmtDate(d){return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});}
+function dayDate(n){return addDays(parse(S.start),n-1);}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true;},3200);}
+function linkHtml(arr){return arr.filter(Boolean).map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>';}).join("");}
+
+function header(){
+ var xp=totalXP(),L=level(xp),pct=L.to?Math.min(100,Math.round((xp-L.from)/(L.to-L.from)*100)):100,t=todayIdx();
+ var line=t<1?("Starts "+fmtDate(parse(S.start))+" ("+(1-t)+" day"+(1-t===1?"":"s")+")"):t>90?"90 days complete":"Day "+t+" of 90";
+ return '<header class="top"><div><p class="eyebrow">Motivefold Creatives</p><h1>90-Day Quest</h1></div>'+
+  '<div class="hud"><div class="hudrow"><span>Level '+(L.i+1)+'</span><b>'+esc(L.name)+'</b><span>'+xp+' XP</span></div>'+
+  '<div class="bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to next level"><i style="width:'+pct+'%"></i></div>'+
+  '<div class="hudrow"><span>'+esc(line)+'</span><span>Streak <b>'+streak()+'</b> day'+(streak()===1?"":"s")+'</span></div></div></header>';
+}
+var TABS=[["today","Today"],["map","90 days"],["score","Scoreboard"],["letgo","Let go"],["park","Parking lot"],["set","Settings"]];
+function tabs(){return '<nav class="tabs" role="tablist">'+TABS.map(function(t){return '<button class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+'</button>';}).join("")+'</nav>';}
+
+function questCard(d,k,label,cls,text,mins,tiny,links,optional){
+ var st=ds(d.n),v=st[k];
+ return '<section class="card quest'+(v?" done":"")+'"><div class="qhead"><span class="tag '+cls+'">'+label+(optional?" (optional)":"")+'</span><span class="mins">'+mins+' min</span></div>'+
+  '<p class="qtext">'+esc(text)+'</p><p class="tiny">Tiny version: '+esc(tiny)+'</p>'+
+  (links?'<div class="links">'+links+'</div>':'')+
+  '<div class="qbtns"><button class="btn" data-act="q" data-n="'+d.n+'" data-k="'+k+'" data-v="1" aria-pressed="'+(v===1)+'">Tiny done +10 XP</button>'+
+  '<button class="btn" data-act="q" data-n="'+d.n+'" data-k="'+k+'" data-v="2" aria-pressed="'+(v===2)+'">Full done +20 XP</button></div></section>';
+}
+function schoolInfo(d){
+ var idx=d.wd<5?d.wd:null,name=d.wd<5?S.schools[d.wd]:(d.wd===5?"Catch-up day":"Reading day"),extra="";
+ if(idx!==null){var c=S.courses[idx]||{};if(c.t)extra+=" Now studying: "+c.t+".";if(c.due)extra+=" Next due: "+c.due+".";}
+ return {name:name,extra:extra};
+}
+function viewToday(){
+ var t=todayIdx(),n=ui.day||Math.max(1,Math.min(90,t)),d=DAYS[n-1],st=ds(n),W=WEEKS[d.w],si=schoolInfo(d),h="";
+ h+='<div class="card"><div class="daybar"><div><h2>Day '+n+' · '+DOW[d.wd]+'</h2><p class="sub">'+fmtDate(dayDate(n))+' · Week '+(d.w+1)+': '+esc(W.n)+'</p></div>'+
+  '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span><span class="chip">Whales: '+W.wl+'</span></div></div>'+
+  '<p>'+BANNER[d.wd]+' <span class="note">(Time blocks are suggestions. Move them around your shift.)</span></p>'+
+  (t<1?'<p class="note">Your start date is still ahead. Use the Let go tab today.</p>':'')+
+  (n!==Math.min(t,90)&&t>=1&&t<=90?'<div class="row"><button class="btn ghost" data-act="today">Back to today (day '+Math.min(t,90)+')</button></div>':'')+
+  '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: only the tiny versions count today</label></div>';
+ if(d.boss)h+='<div class="boss">Boss day. '+esc(d.boss)+'</div>';
+ h+='<div class="'+(S.minMode?"minmode":"")+'" style="display:flex;flex-direction:column;gap:16px">';
+ h+=questCard(d,"m","Money","m",d.m,d.mm,TINY.m,linkHtml([d.ml?LINKS[d.ml]:null,d.my?["Watch: search YouTube",yt(d.my)]:null]));
+ h+=questCard(d,"s","School: "+si.name,"s",d.s+si.extra,d.sm,TINY.s,linkHtml([["Study with me (25 min) on YouTube",yt("study with me 25 minutes pomodoro")]]),d.wd===6);
+ h+=questCard(d,"p","Shepherd","p",d.p,d.pm,TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+WEEKS[d.w].sh.th,yt(WEEKS[d.w].sh.q)]]));
+ h+='</div>';
+ if(d.fri||d.boss){
+  h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="f" data-n="'+n+'"'+(st.f?" checked":"")+'> '+(d.boss?'Boss done +100 XP':'Friday review done: wrote my wins and numbers +25 XP')+'</label></div>';
+ }
+ h+='<div class="card"><h3>Focus timer</h3><p class="note">Start ritual: water, phone in another room, one tab open, press Start.</p>'+
+  '<div class="row"><span class="timer" id="tm">'+fmtTimer(ui.timer)+'</span><button class="btn pri" data-act="tstart" id="tgo">'+(ui.timerOn?"Pause":"Start 25 min")+'</button><button class="btn ghost" data-act="treset">Reset</button></div></div>';
+ return h;
+}
+function fmtTimer(s){return pad(Math.floor(s/60))+":"+pad(s%60);}
+function viewMap(){
+ var t=todayIdx(),h='<div class="card"><h2>All 90 days</h2><p class="note">Tap a day to open it. Dashed means a missed day. Ring means a boss day.</p><div class="grid">';
+ DOW.forEach(function(x){h+='<div class="gh">'+x+'</div>';});
+ DAYS.forEach(function(d){
+  var c="cell "+dayStatus(d,t)+(d.boss?" boss":"")+(d.n===t?" today":"")+(d.n===(ui.day||Math.min(Math.max(t,1),90))?" sel":"");
+  h+='<button class="'+c+'" data-act="open" data-n="'+d.n+'" aria-label="Day '+d.n+' '+fmtDate(dayDate(d.n))+'">'+d.n+'</button>';
+ });
+ h+='</div><div class="legend"><span>Filled: all required quests</span><span>Light: some</span><span>Dashed: missed</span></div></div>';
+ var done=0,tiny=0;DAYS.forEach(function(d){if(dayStatus(d,t)==="done")done++;});
+ h+='<div class="card"><p><b>'+done+'</b> of 90 days complete.</p><p class="note">Seasons end on the boss days: day 28, day 56 and day 90 (Saturday, '+fmtDate(dayDate(90))+').</p></div>';
+ return h;
+}
+function scoreTotals(){
+ var tot={p:0,r:0,c:0,d:0,i:0};
+ for(var w=0;w<13;w++){var r=S.score[w]||{};["p","r","c","d","i"].forEach(function(k){tot[k]+=+r[k]||0;});}
+ return tot;
+}
+function scoreLive(){
+ var tot=scoreTotals();
+ ["p","r","c","d"].forEach(function(k){var el=document.getElementById("tt_"+k);if(el)el.textContent=tot[k];});
+ var ti=document.getElementById("tt_i");if(ti)ti.textContent="$"+tot.i.toLocaleString();
+ var b2=document.getElementById("b2"),b4=document.getElementById("b4");
+ if(b2)b2.style.width=Math.min(100,Math.round(tot.i/2000*100))+"%";
+ if(b4)b4.style.width=Math.min(100,Math.round(tot.i/4000*100))+"%";
+}
+function viewScore(){
+ var h='<div class="card"><h2>Scoreboard</h2><p class="note">Fill this in every Friday. Numbers keep you honest.</p><div class="tblwrap"><table><thead><tr><th>Week</th><th>Proposals</th><th>Replies</th><th>Calls</th><th>Deals</th><th>Income $</th></tr></thead><tbody>';
+ var tot=scoreTotals();
+ for(var w=0;w<13;w++){
+  var r=S.score[w]||{};
+  h+='<tr><td>W'+(w+1)+'</td>'+["p","r","c","d","i"].map(function(k){return '<td><input type="number" min="0" inputmode="numeric" id="sc_'+w+'_'+k+'" aria-label="Week '+(w+1)+' '+k+'" data-act="sc" data-w="'+w+'" data-k="'+k+'" value="'+(r[k]!==undefined?esc(r[k]):"")+'"></td>';}).join("")+'</tr>';
+ }
+ h+='<tr><th>Total</th><th id="tt_p">'+tot.p+'</th><th id="tt_r">'+tot.r+'</th><th id="tt_c">'+tot.c+'</th><th id="tt_d">'+tot.d+'</th><th id="tt_i">$'+tot.i.toLocaleString()+'</th></tr></tbody></table></div></div>';
+ var a=Math.min(100,Math.round(tot.i/2000*100)),b=Math.min(100,Math.round(tot.i/4000*100));
+ h+='<div class="card"><h3>Income target</h3><p class="note">Total earned so far against $2,000 and $4,000. These are targets, not promises.</p>'+
+  '<p>$2,000 mark</p><div class="bar"><i id="b2" style="width:'+a+'%"></i></div><p>$4,000 mark</p><div class="bar"><i id="b4" style="width:'+b+'%"></i></div>'+
+  '<p class="note">The rough math, using the suggested prices in motivefold-fiverr-upwork.md: $2,000 is about one Ministry site ($2,000 to $3,500) or two Starter sites ($1,000 to $1,500 each). $4,000 is about two Ministry sites, or a Ministry site plus Starter sites plus care plans ($75 to $150 a month each). A new Upwork profile with no reviews often takes weeks to land the first job, so plan for it.</p></div>';
+ return h;
+}
+var LETGO=[
+ ["AI Web Agency Blueprint","$9/month"],["AI Web Agency Bootcamp","$9/month"],
+ ["Build Websites With AI ($27/month) or WP Odyssey ($29/month): cancel the one you open less","$27 to $29/month"],
+ ["Upscale | AI Creative Club","$9/month"],["AI Money Club","$1/month"],
+ ["Optional: Faceless YouTube HQ, because YouTube isn't part of these 90 days","$7/month"],
+ ["Turn off auto-renew on the annual plans (AI Employee Lab, Iron Recharge, AI Twin Society). Cancelling now won't refund this year.",""],
+ ["Hide the free Skool groups you never open (eye icon on the Communities page)",""],
+ ["Agree with yourself: no UGC, no SMMA, no new courses for 90 days. New ideas go in the Parking Lot.",""]
+];
+function viewLetgo(){
+ var h='<div class="card"><h2>Let go</h2><p>These cost about <b>$55 to $57 a month</b>, which is more than the $47 Whales costs, so you come out ahead. In Skool, go to Settings, Communities, the group\'s Settings, then Membership.</p>';
+ LETGO.forEach(function(x,i){var on=!!S.letgo[i];h+='<label class="check'+(on?" off":"")+'"><input type="checkbox" data-act="lg" data-i="'+i+'"'+(on?" checked":"")+'><span>'+esc(x[0])+(x[1]?' <b>'+x[1]+'</b>':'')+'</span></label>';});
+ return h+'</div>';
+}
+function viewPark(){
+ var h='<div class="card"><h2>Parking lot</h2><p>New idea? Write it here instead of acting on it. You will review every idea on Day 90, and the default answer is No.</p>'+
+  '<div class="row"><input type="text" id="pk" placeholder="The shiny idea" aria-label="New idea" style="flex:1 1 220px"><button class="btn pri" data-act="padd">Park it</button></div><ul class="pl">';
+ if(!S.park.length)h+='<li><span class="note">Nothing parked yet.</span></li>';
+ S.park.forEach(function(p,i){h+='<li><span>'+esc(p.t)+' <span class="note">'+esc(p.d)+'</span></span><button class="btn ghost danger" data-act="pdel" data-i="'+i+'">Remove</button></li>';});
+ return h+'</ul></div>';
+}
+function viewSet(){
+ var h='<div class="card"><h2>Settings</h2><div class="row"><label for="st">Start date (a Monday)</label><input type="date" id="st" value="'+esc(S.start)+'" data-act="start"></div>'+
+  '<p class="note">The plan is built so Day 1 is a Monday. Other dates snap to the next Monday.</p></div>'+
+  '<div class="card"><h3>Your schools</h3><p class="note">One school per weekday so you never switch topics. Fill in the current course and next due date for each.</p>';
+ S.schools.forEach(function(nm,i){var c=S.courses[i]||{};
+  h+='<div class="two"><label>'+DOW[i]+' school<br><input type="text" id="sn'+i+'" data-act="sname" data-i="'+i+'" value="'+esc(nm)+'"></label>'+
+   '<label>Current course<br><input type="text" id="sc'+i+'" data-act="scourse" data-i="'+i+'" value="'+esc(c.t||"")+'"></label>'+
+   '<label>Next due date<br><input type="text" id="sd'+i+'" data-act="sdue" data-i="'+i+'" value="'+esc(c.due||"")+'" placeholder="e.g. Dec 14"></label></div>';});
+ h+='</div><div class="card"><h3>Level-up reward</h3><input type="text" id="rw" data-act="reward" value="'+esc(S.reward)+'" placeholder="What will you give yourself?" aria-label="Level-up reward"></div>'+
+  '<div class="card"><h3>Move or back up your progress</h3><p class="note">Progress is saved in this browser only. To move it to another device, copy the text below, then paste it on the other device and press Load.</p>'+
+  '<textarea id="xp" aria-label="Progress text"></textarea><div class="row"><button class="btn" data-act="xout">Show my progress text</button><button class="btn pri" data-act="xin">Load from text</button><button class="btn ghost danger" data-act="reset" id="rs">Reset everything</button></div></div>'+
+  '<p class="note">I am not a doctor. If you often lose track of tasks, a doctor can tell you whether an evaluation is worth doing.</p>';
+ return h;
+}
+function render(keepFocus){
+ var v={today:viewToday,map:viewMap,score:viewScore,letgo:viewLetgo,park:viewPark,set:viewSet}[ui.tab]();
+ var app=document.getElementById("app"),fid=document.activeElement&&document.activeElement.id,pos=window.scrollY;
+ app.innerHTML=header()+tabs()+v;
+ if(fid){var e=document.getElementById(fid);if(e&&keepFocus){e.focus();if(e.setSelectionRange&&e.type==="text"){try{e.setSelectionRange(e.value.length,e.value.length);}catch(x){}}}}
+ if(keepFocus)window.scrollTo(0,pos);
+}
+
+/* ---------- events ---------- */
+function tick(){
+ ui.timer--;var el=document.getElementById("tm");
+ if(ui.timer<=0){clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;toast("Time. Stand up, stretch, then tick off what you did.");render(true);return;}
+ if(el)el.textContent=fmtTimer(ui.timer);
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("[data-act]");if(!b)return;var a=b.getAttribute("data-act");
+ if(a==="tab"){ui.tab=b.getAttribute("data-v");render();window.scrollTo(0,0);}
+ else if(a==="q"){
+  var n=+b.getAttribute("data-n"),k=b.getAttribute("data-k"),v=+b.getAttribute("data-v"),st=ds(n),before=level(totalXP()).i;
+  st[k]=st[k]===v?0:v;
+  var d=DAYS[n-1],all=req(d).every(function(x){return st[x];});save();render(true);
+  var after=level(totalXP()).i;
+  if(after>before)toast("Level up! You are now "+level(totalXP()).name+". "+(S.reward?"Reward: "+S.reward:"Time for a reward."));
+  else if(all&&st[k])toast("All required quests done. +15 bonus XP.");
+ }
+ else if(a==="open"){ui.day=+b.getAttribute("data-n");ui.tab="today";render();window.scrollTo(0,0);}
+ else if(a==="today"){ui.day=null;render();}
+ else if(a==="tstart"){
+  if(ui.timerOn){clearInterval(ui.tid);ui.timerOn=false;}else{ui.timerOn=true;ui.tid=setInterval(tick,1000);}
+  render(true);
+ }
+ else if(a==="treset"){clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;render(true);}
+ else if(a==="padd"){var i=document.getElementById("pk"),t=i.value.trim();if(t){S.park.unshift({t:t,d:fmtDate(new Date())});save();render();}}
+ else if(a==="pdel"){S.park.splice(+b.getAttribute("data-i"),1);save();render();}
+ else if(a==="xout"){var x=document.getElementById("xp");x.value=JSON.stringify(S);x.focus();x.select();}
+ else if(a==="xin"){try{var o=JSON.parse(document.getElementById("xp").value);if(!o||o.v!==1)throw 0;S=Object.assign(fresh(),o);save();render();toast("Progress loaded.");}catch(err){toast("That text isn't valid progress. Copy it again.");}}
+ else if(a==="reset"){
+  if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Tap again to erase all progress";}
+  else{S=fresh();save();render();toast("Reset.");}
+ }
+});
+document.addEventListener("change",function(e){
+ var el=e.target,a=el.getAttribute("data-act");if(!a)return;
+ if(a==="mm"){S.minMode=el.checked;save();render(true);}
+ else if(a==="f"){ds(+el.getAttribute("data-n")).f=el.checked?1:0;save();render(true);}
+ else if(a==="lg"){S.letgo[el.getAttribute("data-i")]=el.checked;save();render(true);}
+ else if(a==="start"){var d=el.value?parse(el.value):new Date();S.start=iso(nextMonday(d));save();render();toast("Start set to "+fmtDate(parse(S.start))+".");}
+});
+document.addEventListener("input",function(e){
+ var el=e.target,a=el.getAttribute("data-act");if(!a)return;
+ if(a==="sc"){var w=el.getAttribute("data-w"),k=el.getAttribute("data-k");(S.score[w]=S.score[w]||{})[k]=el.value;save();scoreLive();}
+ else if(a==="sname"){S.schools[+el.getAttribute("data-i")]=el.value;save();}
+ else if(a==="scourse"){var i=el.getAttribute("data-i");(S.courses[i]=S.courses[i]||{}).t=el.value;save();}
+ else if(a==="sdue"){var j=el.getAttribute("data-i");(S.courses[j]=S.courses[j]||{}).due=el.value;save();}
+ else if(a==="reward"){S.reward=el.value;save();}
+});
+render();
+})();
+</script>
+</body>
+</html>
