@@ -197,6 +197,124 @@ var LINKS={
 function yt(q){return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);}
 function bible(ref){return "https://www.biblegateway.com/passage/?version=NIV&search="+encodeURIComponent(ref);}
 
+/* ---------- daily devotions in quest-day order ---------- */
+var DEVOTIONS=[
+ {book:"Luke",code:"LUK",days:[
+  ["Mary receives news that changes the course of her life. Before she knows how it will unfold, she entrusts herself to God. What are you trying to settle before you say yes to God?", "Lord, give me Mary's willingness to obey You while I still have questions."],
+  ["The shepherds go to Bethlehem after hearing the news, then return to their ordinary work praising God. Where could you carry that same gratitude into a familiar task today?", "Jesus, let the good news of Your birth change how I return to my work."],
+  ["When the crowds ask John what repentance looks like, his answers are practical: share what you have and deal honestly with others. Which of his answers comes closest to your life?", "Lord, let my repentance be visible in how I share and how I treat people."],
+  ["Jesus answers temptation in the wilderness with Scripture. Which situation usually catches you unprepared? Carry one truth from today's reading into it.", "Father, help me remember Your words when another way looks easier."],
+  ["The friends of the paralyzed man find a way through the roof to bring him to Jesus. Think of someone whose need calls for that kind of effort. What could you do for them today?", "Jesus, make me willing to go out of my way for someone who needs help."],
+  ["Jesus says the person who hears and does what He says is like a builder who digs down to rock. Which instruction in this chapter needs to become a habit for you?", "Lord, make me a doer of Your words, especially when obedience costs me time or comfort."],
+  ["At Simon's table, Jesus sees the woman and speaks openly about her love and forgiveness. Spend a moment remembering a specific sin God has forgiven and thanking Him for His mercy.", "Jesus, keep me aware of how much You have forgiven so that my love for You grows."],
+  ["The seed in good soil bears fruit with perseverance. Where have you heard God's word clearly and grown tired of living it out?", "Father, help me hold on to what You have taught me and bear fruit over time."],
+  ["When the crowd is hungry, the disciples see how little food they have. Jesus has them bring that little to Him. Name one limited resource you can put to use for someone today.", "Jesus, show me how to serve with what I already have."],
+  ["The Samaritan interrupts his journey to care for someone in need. Whose need are you tempted to pass by because you have other things planned?", "Lord, open my eyes to the person I can help along the way today."],
+  ["Jesus teaches His disciples to ask the Father for daily bread. What ordinary need have you been carrying without bringing it to God?", "Father, provide what I need today and teach me to depend on You for it."],
+  ["The rich fool has plans for the surplus in his barns. Jesus asks us to consider what it means to be rich toward God. Where could generosity change how you use what you have?", "Father, loosen my grip on what I store up and help me give freely."],
+  ["Jesus sees the woman who has been bent over for years and calls her forward, even though healing her on the Sabbath draws objections. Who might need your attention more than your schedule does today?", "Jesus, give me the compassion to see people who have grown used to being overlooked."],
+  ["Jesus tells His host to invite people who cannot repay him. Is there someone you could welcome this week without expecting an invitation in return?", "Lord, teach me to welcome people with the generosity You have shown me."],
+  ["The father goes out to both sons. He welcomes one home and pleads with the other to come in. Which son's response helps you see something about your own heart today?", "Father, help me receive Your welcome and rejoice when someone else receives it too."],
+  ["Lazarus lies right at the rich man's gate. What need is close enough for you to notice regularly, and what care could you offer?", "Lord, keep me from growing comfortable while a neighbor is in need."],
+  ["One of the ten healed men turns back to thank Jesus. Pause before moving on from this reading. Name a gift you have received and thank Him for it.", "Jesus, thank You for the ways You have cared for me that I have hurried past."],
+  ["The tax collector asks for mercy without comparing himself to anyone else. Bring one thing you need to confess to God in the same plain way.", "God, have mercy on me and make me honest before You."],
+  ["Zacchaeus responds to Jesus by giving and making restitution. Is there someone you need to repay, correct the record with or apologize to?", "Jesus, let Your grace reach the places where I need to make things right."],
+  ["Jesus' answer about Caesar leads to a deeper question about what belongs to God. What part of your time, attention or money have you been treating as entirely your own?", "Father, help me offer back to You what I too easily call mine."],
+  ["Jesus notices the widow's two coins and knows what they cost her. What small act of obedience could you offer today even if nobody else notices?", "Lord, receive what I can give today and free me from wanting to be seen."],
+  ["Peter insists that he will stand with Jesus, then denies knowing Him. Jesus has already prayed for him. Where do you need to ask for help before assuming you can stand on your own?", "Jesus, strengthen me where I am overconfident and bring me back when I fail."],
+  ["The man beside Jesus has no time to repair his past. He entrusts himself to Jesus, who answers him with a promise. Bring to Christ whatever makes you feel beyond His mercy.", "Jesus, I entrust myself to Your mercy."],
+  ["On the road to Emmaus, the risen Jesus listens to the disciples' disappointment and opens the Scriptures to them. What disappointment could you bring honestly to Him as you read?", "Risen Lord, open my understanding where discouragement has narrowed it."]
+ ]},
+ {book:"Acts",code:"ACT",days:[
+  ["Before the disciples go out to bear witness, Jesus tells them to wait for the Holy Spirit. Where are you tempted to move ahead without first praying?", "Holy Spirit, help me wait on God and act when He gives me a clear responsibility."],
+  ["After Pentecost, the believers devote themselves to teaching, fellowship, breaking bread and prayer. Which of these has been hardest to make room for lately?", "Lord, give me a place and a regular time to pray, learn and share life with Your people."],
+  ["Peter and John stop at the temple gate and look directly at the man asking for help. Who tends to get your hurried attention? Give that person your full attention today.", "Jesus, teach me to see the person in front of me and respond to what they need."],
+  ["After being threatened, the believers ask God to make them bold in speaking His word. What conversation could you pray about instead of avoiding?", "Lord, give me courage to speak about Jesus with honesty and care."],
+  ["Ananias and Sapphira want others to believe they gave more than they did. Where are you tempted to make your generosity or devotion look greater than it is?", "God, teach me to be truthful about what I give, even when the truth seems unimpressive."],
+  ["When some widows are overlooked, the church listens to the complaint and changes how food is distributed. Is there a person or group your usual way of doing things keeps missing?", "Lord, make me willing to listen and change course when someone is being overlooked."],
+  ["As Stephen is attacked, he entrusts himself to Jesus and prays for his attackers. Bring one grievance to God today. Tell Him what it cost you before asking for help to release revenge.", "Jesus, receive my hurt and keep resentment from directing my next move."],
+  ["Philip joins the Ethiopian official by asking whether he understands what he is reading. Think of someone you could help by asking a patient question before offering an answer.", "Lord, help me listen well enough to answer the question someone is actually asking."],
+  ["Ananias has good reason to fear Saul, and he brings that fear to the Lord before going. Name someone you have stopped expecting God to change.", "Jesus, help me trust that Your grace can reach even the people I am afraid of."],
+  ["Peter enters Cornelius's home and sees God welcome people Peter once kept at a distance. Whom might you be treating as too different to sit down with?", "God, correct the assumptions that keep me from welcoming people You love."],
+  ["Barnabas sees God's grace in Antioch and encourages the believers to remain faithful. Who needs you to notice a real sign of growth and tell them what you see?", "Father, make me attentive to Your work in others and generous with specific encouragement."],
+  ["The church prays for Peter, and Rhoda is so excited at his arrival that she leaves him outside. What request have you nearly stopped expecting God to hear?", "Father, keep me praying with hope even when I cannot see how an answer could come."],
+  ["The church in Antioch is worshiping and fasting when the Spirit sets Barnabas and Saul apart. What could you be willing to release if God calls someone you depend on to serve elsewhere?", "Holy Spirit, show us whom to send and give us open hands when You do."],
+  ["Paul and Barnabas refuse the crowd's worship and direct them to the living God who gives rain and fruitful seasons. What ordinary gift could turn your attention to Him today?", "Living God, thank You for the everyday gifts I have learned to take for granted."],
+  ["The Jerusalem council hears testimony and considers Scripture before deciding what to ask of Gentile believers. What preference could you be treating as a condition for belonging?", "Lord, help me honor what You require and lay aside burdens You have never asked others to carry."],
+  ["In prison, Paul and Silas pray and sing where the other prisoners can hear. What short prayer or hymn could you return to when your circumstances feel closed in?", "God, give me words to pray and reasons to sing while I am still waiting."],
+  ["The Bereans receive the message eagerly and examine the Scriptures to see if it is true. What teaching have you accepted or dismissed without reading the passage for yourself?", "Father, give me a teachable heart and the patience to read Scripture carefully."],
+  ["Priscilla and Aquila take Apollos aside and explain the way of God more accurately. Is there a conversation where a private word would serve someone better than a public correction?", "Lord, make me gentle and clear when I have something difficult to teach."],
+  ["New believers in Ephesus burn books tied to practices they are leaving behind. What is one thing you could remove from easy reach because it keeps drawing you back?", "Jesus, help me let go of what pulls me toward old habits."],
+  ["Paul's farewell to the Ephesian elders includes tears, prayer and a warning to watch over the flock. Name one person entrusted to your care who could use a check-in today.", "Lord, help me care for the people You have placed near me with both attention and affection."],
+  ["Paul's friends fear what may happen to him in Jerusalem. After they can no longer persuade him, they entrust the outcome to the Lord. Where can you keep loving someone while releasing control of their decision?", "Father, help me offer honest counsel and trust You with choices I cannot make for others."],
+  ["Facing an angry crowd, Paul begins by telling the story of how Jesus met him. How would you explain one thing Jesus has changed in you in a few plain sentences?", "Jesus, give me words to tell the truth about what You have done in my life."],
+  ["Paul's nephew overhears a plot and passes on what he heard. His quiet act matters. Where could speaking up responsibly protect someone from harm?", "Lord, give me courage and good judgment when I learn something others need to know."],
+  ["Felix becomes afraid when Paul speaks about righteousness, self-control and coming judgment. He sends Paul away to hear him another time. What matter have you been sending away for later?", "God, help me respond today to what You have already brought to my attention."],
+  ["When Paul is urged to return to Jerusalem for trial, he uses his right to appeal. What proper help or protection are you reluctant to ask for?", "Lord, give me wisdom to use the help available to me without losing sight of what is right."],
+  ["Before Agrippa, Paul describes God's call to turn and then live in keeping with that turn. What visible choice would show that you have taken one of Jesus' commands seriously?", "Jesus, let what I say I believe show up in what I choose today."],
+  ["During the storm, Paul urges the weary passengers to eat and gives thanks where everyone can see. Who around you needs practical care before they need more advice?", "Father, show me how to offer calm and practical help to someone worn down."],
+  ["Even under guard in Rome, Paul welcomes visitors and teaches about Jesus. If one door in your life has closed, what ordinary opportunity is still open to you?", "Lord, help me see whom I can welcome and serve right where I am."]
+ ]},
+ {book:"Philippians",code:"PHP",days:[
+  ["Paul remembers the Philippians with gratitude and prays that their love will grow in discernment. Name a person who has shared the work with you, then pray for their love to grow.", "Father, thank You for those who have served alongside me. Give them love that knows how to act."],
+  ["Jesus takes the place of a servant. Look for a task today that needs doing and offers little credit. What would it look like to take it willingly?", "Jesus, give me Your humility in the work that others rarely see."],
+  ["Paul once counted on his religious credentials. Now he counts knowing Christ as his gain. What achievement are you leaning on for a sense that you are acceptable to God?", "Christ, teach me to rest in the righteousness I receive through faith in You."],
+  ["Paul learned contentment in both plenty and need. Name what is difficult about your circumstances, then name one way God has sustained you in them.", "Lord, teach me contentment in this season and help me give thanks honestly."]
+ ]},
+ {book:"James",code:"JAS",days:[
+  ["James compares someone who hears the word and walks away unchanged to a person who forgets what they saw in a mirror. What did today's reading show you that needs a response before the day ends?", "Father, help me remember what I read long enough to put it into practice."],
+  ["James pictures a gathering where the wealthy guest receives the best seat. Whom do you give more time or warmth because they seem important or useful?", "Lord, show me favoritism in my own habits and teach me to honor each person fairly."],
+  ["James says the same tongue can bless God and curse people made in God's likeness. Think of a conversation you expect to have today. Which words would help you speak with gentleness?", "God, guard my speech when I am tired, frustrated or tempted to impress."],
+  ["James challenges people who speak as if tomorrow is theirs to command. What plan could you hold more humbly while still doing your part today?", "Lord, I place tomorrow in Your hands. Give me wisdom for the choices I can make today."],
+  ["James invites people to pray in suffering and sing praise in joy. Which fits the day you are actually having? Take a minute to respond accordingly.", "Lord, help me bring You the day I am having, with both its grief and its gifts."]
+ ]},
+ {book:"1 Peter",code:"1PE",days:[
+  ["Peter grounds living hope in Jesus' resurrection while acknowledging that trials cause real grief. Name a grief you carry and one reason the resurrection gives you hope within it.", "God, sustain my hope in Jesus while I grieve what has been lost."],
+  ["Peter calls believers living stones being built into a spiritual house. Where have you tried to follow Jesus in isolation? Consider one person you could pray with this week.", "Jesus, help me take my place among Your people and let them care for me too."],
+  ["Peter says to be ready to explain your hope with gentleness and respect. Think of a person whose questions you find difficult. What might a respectful answer sound like?", "Lord, keep my words gentle when I explain why I hope in You."],
+  ["Peter calls each person to use their gift to serve others. What ability already in your hands could meet a real need this week?", "Father, show me whose burden I can lighten with what You have given me."],
+  ["Peter tells elders to shepherd willingly and by example. Where do you exercise even a little authority? What could you model there before asking it of others?", "Chief Shepherd, teach me to lead willingly and to practice what I ask of those in my care."]
+ ]},
+ {book:"1 John",code:"1JN",days:[
+  ["John connects walking in the light with confessing sin and receiving cleansing. What have you been minimizing that you could name plainly before God?", "Father, help me tell the truth about my sin and receive the forgiveness You promise."],
+  ["John connects knowing Jesus with keeping His commands and challenges those who claim to be in the light while hating someone. Bring a strained relationship before God today.", "Jesus, show me the first obedient step I can take toward someone I resent."],
+  ["John asks how love can remain in someone who sees a brother or sister in need and closes their heart. What could you offer a specific person who needs help?", "Lord, let my love take the form of help someone can actually receive."],
+  ["John says love begins with God sending His Son. Take a moment to receive that truth before you try to summon love for a difficult person.", "Father, remind me that You loved me first. Let that mercy shape how I treat others."],
+  ["John writes so believers can know they have eternal life in the Son. When your feelings are uncertain, what assurance does this chapter give you to return to?", "Jesus, steady my confidence in the life You give."]
+ ]},
+ {book:"Psalm",code:"PSA",chapters:[1,4,8,13,16,19,23,25,27,32,34,42,46,51,63,90,103,121,150],days:[
+  ["Psalm 1 pictures a tree planted by streams, bearing fruit in its season. Read one verse slowly enough to carry it with you after you close the app.", "Lord, root me in Your instruction and give me patience for fruit that takes time."],
+  ["The psalmist brings distress to God and then lies down to sleep in peace. Is there an unfinished matter you could name in prayer before you go to bed?", "Lord, watch over what I cannot finish tonight and help me rest in Your care."],
+  ["The vastness of the night sky makes the psalmist wonder that God would care for human beings. Look outside for a minute today and let one thing you see turn you toward praise.", "Creator, thank You for seeing and caring for us in a world so vast."],
+  ["The psalmist asks how long God will seem far away, then remembers His steadfast love. What question have you been afraid to pray out loud?", "Lord, hear the question I am still carrying and help me trust Your faithful love."],
+  ["The psalmist calls the Lord his portion. Name one good thing you enjoy, then thank God for the giver behind it.", "God, thank You for the good things in my life and for the joy of belonging to You."],
+  ["The psalm moves from the heavens declaring God's glory to a prayer about hidden faults. Ask God to show you one pattern you have been too close to see clearly.", "Lord, let what I say and what I think be pleasing to You."],
+  ["In the dark valley, the psalmist speaks directly to the Shepherd who is with him. Where do you need to pray for God's presence in the middle of a hard thing?", "Shepherd, stay near me where the road feels dark and guide my next step."],
+  ["The psalmist asks God to teach him while admitting past sins. What decision could you approach with that same willingness to be corrected?", "Lord, remember me in Your mercy and teach me the way I should go."],
+  ["In the face of danger, the psalmist's deepest desire is to seek the Lord Himself. What would it look like to give God your attention before asking Him to solve something?", "Lord, quiet me long enough to seek Your face today."],
+  ["The psalmist describes what silence cost him and the relief of confessing. What honest sentence could you say to God right now?", "Lord, thank You for hearing my confession and giving me a place to hide in You."],
+  ["The psalmist invites others to praise God with him after God hears him in his fear. Tell someone about one particular way the Lord helped you.", "Lord, make my gratitude specific enough to encourage somebody else."],
+  ["The psalmist speaks to his downcast soul and tells it to hope in God. What truth about God could you say gently to yourself on a difficult day?", "God, give me hope when my soul is weary and let me remember Your steadfast love."],
+  ["Psalm 46 calls God a refuge while the earth and nations shake. Pause for a minute before your next task and bring one thing that feels unstable to Him.", "God, be my refuge in the trouble I cannot quiet by myself."],
+  ["David asks for a clean heart after taking responsibility for his sin. Where do you need inward change as well as forgiveness?", "Give me a clean heart, God, and make me willing to obey You again."],
+  ["In a dry wilderness, the psalmist longs for God and remembers Him in the night. When you reach for a distraction today, take a moment to ask what you are thirsting for.", "Lord, turn my longing toward You when I look for comfort in a hurry."],
+  ["Psalm 90 asks God to teach us to number our days and establish the work of our hands. Which work deserves your best attention with the time you have today?", "Lord, make me wise with my time and establish the work You have given me."],
+  ["The psalmist tells his own soul to remember the Lord's benefits and describes God's compassion for people made of dust. What mercy have you almost forgotten to give thanks for?", "Father, thank You for remembering my weakness and meeting me with compassion."],
+  ["The psalmist looks beyond the hills to the Lord who made heaven and earth. What is ahead of you that you want to entrust to His keeping?", "Lord, watch over my going out and my coming in, especially where I feel least secure."],
+  ["The last psalm invites everything that breathes to praise God. As you finish these ninety days, name one thing God has done and one thing you love about who He is.", "Lord, thank You for every day You have given me. Let praise continue in the ordinary days ahead."]
+ ]}
+].flatMap(function(series){
+ return series.days.map(function(entry,i){
+  var chapter=series.chapters?series.chapters[i]:i+1;
+  return {
+   ref:series.book+" "+chapter,
+   url:"https://ebible.org/engbsb/"+series.code+String(chapter).padStart(series.chapters?3:2,"0")+".htm",
+   reflection:entry[0],
+   prayer:entry[1]
+  };
+ });
+});
+
 /* ---------- week data: money quests Mon-Sat, shepherd theme, story chapter (my paraphrase of Nehemiah), boss, loot ---------- */
 var WEEKS=[
  {n:"Clear the deck",wl:"Profile",m:[
@@ -762,6 +880,14 @@ function workoutCard(d){
   '<div class="qbtns"><button class="btn" data-act="q" data-n="'+d.n+'" data-k="k" data-v="1" aria-pressed="'+(v===1)+'">Tiny done +15 XP</button><button class="btn" data-act="q" data-n="'+d.n+'" data-k="k" data-v="2" aria-pressed="'+(v===2)+'">Full done +30 XP</button></div>'+
   '<p class="safe">'+esc(SAFE)+'</p></section>';
 }
+function devotionCard(n,st){
+ var d=DEVOTIONS[n-1];
+ return '<section class="card"><h3>Daily Bible reading and devotion</h3>'+
+  '<div class="links">'+linkHtml([["Read "+d.ref+" (BSB)",d.url]])+'</div>'+
+  '<p><b>Reflect</b> '+esc(d.reflection)+'</p>'+
+  '<p><b>Pray</b> '+esc(d.prayer)+'</p>'+
+  '<label class="toggle"><input type="checkbox" data-act="devotion" data-n="'+n+'"'+(st.devotion?" checked":"")+'> Mark devotion complete</label></section>';
+}
 function viewToday(){
  var t=todayIdx(),n=curDay(),d=DAYS[n-1],st=ds(n),W=WEEKS[d.w],h="",hp=bossHP(d.w),dm=Math.min(weekDmg(d.w),hp),dead=defeated(d.w);
  var minTiny=5+SESSION+2+5;
@@ -771,6 +897,7 @@ function viewToday(){
   (t<1?'<p class="note">Your start date is still ahead. Visit the Cleanse tab today.</p>':'')+
   (n!==Math.min(t,90)&&t>=1&&t<=90?'<div class="row"><button class="btn ghost" data-act="today">Back to today (day '+Math.min(t,90)+')</button></div>':'')+
   '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: show only the tiny versions</label></div>';
+ h+=devotionCard(n,st);
  h+=viewDialog(d);
  h+='<section class="card scene"><canvas class="px" id="cvScene" width="'+SW+'" height="'+SH+'" style="width:100%;height:auto;aspect-ratio:'+SW+'/'+SH+'" role="img" aria-label="Your hero faces '+esc(W.boss.n)+' in front of the wall"></canvas>'+
   '<div class="scenecap"><div class="row"><h3>'+esc(W.boss.n)+'</h3><span class="chip">'+(d.w===3||d.w===7||d.w===12?"Season boss":"Week "+(d.w+1)+" boss")+'</span></div>'+
@@ -1025,6 +1152,7 @@ document.addEventListener("change",function(e){
  else if(a==="f"){var n=+el.getAttribute("data-n");act(function(){ds(n).f=el.checked?1:0;});}
  else if(a==="t"){var n2=+el.getAttribute("data-n"),i=+el.getAttribute("data-i");act(function(){ds(n2).t[i]=el.checked?1:0;},"s");}
  else if(a==="bible"){var w=+el.getAttribute("data-w");act(function(){(S.weeks[w]=S.weeks[w]||{}).b=el.checked?1:0;},"b");}
+ else if(a==="devotion"){ds(+el.getAttribute("data-n")).devotion=el.checked;save();}
  else if(a==="lg"){S.letgo[el.getAttribute("data-i")]=el.checked;save();render(true);}
  else if(a==="fx"){S.fx=el.checked;save();render(true);}
  else if(a==="rest"){S.restWd=+el.value;save();render(true);}
