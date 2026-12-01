@@ -82,6 +82,8 @@ button{font-family:inherit}
 .btn.pri{background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent;box-shadow:none}
 .btn.danger{color:var(--warn)}
+.questjournal>summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.journalpages{display:grid;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .minmode .qtext{display:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .toggle{display:flex;gap:8px;align-items:flex-start;font-weight:600}
@@ -546,6 +548,7 @@ var REACT={
  s:["Eli: Knowledge is a wall too.","Eli: The scrolls approve.","Eli: Well studied."],
  p:["Shem: The flock is cared for.","Shem: Faithful work.","Shem: God sees it."],
  k:["Dara: That is how a body is built.","Dara: Strong. Again soon.","Dara: The bell remembers."],
+ devotion:["Shem: Keep that scroll close on your next watch."],
  b:["Shem: The scroll room is proud of you."]
 };
 function shade(hex,f){var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=Math.max(0,Math.min(255,Math.round(r*f)));g=Math.max(0,Math.min(255,Math.round(g*f)));b=Math.max(0,Math.min(255,Math.round(b*f)));return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
@@ -580,6 +583,7 @@ function fixup(o){
  for(var i=0;i<5;i++)o.sch[i]=Object.assign({},SCH_DEF[i],o.sch[i]||{});
  if(o.restWd===undefined)o.restWd=0;
  o.equip=o.equip||{};o.choice=o.choice||{};o.talk=o.talk||{};o.weeks=o.weeks||{};o.days=o.days||{};
+ Object.values(o.days).forEach(function(day){if(day&&day.devotion===true)day.devotion=2;});
  // Move the old December 7 start forward if the run is still unplayed.
  if(o.start==="2026-12-07"&&!o.startChosen&&
    !Object.values(o.days).some(function(d){return d&&(anyAct(d)||d.f);})&&
@@ -642,7 +646,7 @@ function sched(n){
  }
  return out;
 }
-function dayMins(d){return d.mm+sched(d.n).length*SESSION+d.pm+d.wm;}
+function dayMins(d){return 15+d.mm+sched(d.n).length*SESSION+d.pm+d.wm;}
 function ds(n){var d=S.days[n];if(!d)d=S.days[n]={m:0,p:0,k:0,t:[0,0,0,0,0],f:0};if(!d.t)d.t=[0,0,0,0,0];return d;}
 function touches(st){var c=0;for(var i=0;i<5;i++)if(st.t&&st.t[i])c++;return c;}
 function schoolVal(d,st){
@@ -652,7 +656,7 @@ function schoolVal(d,st){
 }
 function req(d){var r=["m","p"];if(sched(d.n).length)r.push("s");return r;}
 function val(d,st,k){return k==="s"?schoolVal(d,st):(st[k]||0);}
-function anyAct(st){return !!(st&&(st.m||st.p||st.k||touches(st)));}
+function anyAct(st){return !!(st&&(st.m||st.p||st.k||st.devotion||touches(st)));}
 function buff(w){return S.choice[w]||"";}
 function dayCore(d){
  var st=S.days[d.n];if(!st)return 0;var x=0,bf=buff(d.w),mv=st.m===2?20:st.m===1?10:0;
@@ -671,7 +675,7 @@ function bossHP(w){return Math.round(0.6*weekMax(w)*(buff(w)==="shield"?0.9:1));
 function weekDmg(w){var t=(S.weeks[w]&&S.weeks[w].b)?(40+(buff(w)==="scroll"?10:0)):0;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayCore(d);});return t;}
 function defeated(w){return weekDmg(w)>=bossHP(w);}
 function bossBonus(w){return defeated(w)?((w===3||w===7||w===12)?100:50):0;}
-function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);});for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
+function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);var rank=(S.days[d.n]||{}).devotion;t+=rank===2?20:rank===1?10:0;});for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
 function level(xp){var i=0;for(var j=0;j<LV.length;j++)if(xp>=LV[j][0])i=j;var nx=LV[i+1];return {i:i,name:LV[i][1],from:LV[i][0],to:nx?nx[0]:null};}
 function workouts(){var c=0;DAYS.forEach(function(d){var st=S.days[d.n];if(d.wk&&st&&st.k)c++;});return c;}
 function rankOf(c){var r=0;for(var i=0;i<RANKS.length;i++)if(c>=RANKS[i][0])r=i;return {i:r,l:RANKS[r][1],from:RANKS[r][0],to:RANKS[r+1]?RANKS[r+1][0]:null};}
@@ -972,6 +976,21 @@ var STUDY_FOCUS=[
  ["121:1–8", "Trace every reference to keeping or watching. Which times, places, and movements does the psalm include?"],
  ["150:1–6", "List where, why, how, and by whom God is praised. Which part of that invitation catches your attention today?"]
 ];
+var DEVOTION_SCENES=[
+ "News of the broken gate reaches your camp. Before you set out, Shem opens a scroll beside the lamp.",
+ "While the scouts trace the fallen wall by moonlight, Shem clears a place at the map table for your scroll.",
+ "The families gather at their sections of the wall. Shem lends you his journal before the morning’s work.",
+ "A watchman takes your place on the north wall. Shem has kept a lamp burning for your reading.",
+ "At the granary, families are waiting to be heard. Shem draws up a stool beside the sacks of grain.",
+ "Another invitation arrives from Ono. Shem leaves it folded and unrolls today’s reading.",
+ "The new gates swing shut at dusk. Shem meets you in the guardroom with a scroll under his arm.",
+ "The crowd gathers at the Water Gate. Shem makes room beside him so you can follow the reading for yourself.",
+ "In the inner courts, the people speak honestly about what has gone wrong. Shem offers you a quiet corner to write.",
+ "In the scribes’ hall, the ink is drying on the oath. Shem sets a fresh sheet beside your scroll.",
+ "A family is moving into an empty house. As the street stirs to life, Shem opens his journal on their doorstep.",
+ "The choirs are climbing the wall for the dedication. Shem pauses on the steps and invites you to read with him.",
+ "Back at the storehouse, Shem brings out the journal you began when the gate was rubble. There is room for today’s entry."
+];
 function devotionCard(n,st){
  var reading=DEVOTIONS[n-1],focus=STUDY_FOCUS[n-1],notes=st.studyNotes||{};
  var passage=reading.ref.replace(/ [0-9]+$/," ")+focus[0];
@@ -980,20 +999,23 @@ function devotionCard(n,st){
   return '<div><label for="'+id+'"><b>'+esc(label)+'</b><br>'+esc(prompt)+'</label>'+
    '<textarea id="'+id+'" data-act="studyNote" data-n="'+n+'" data-field="'+key+'">'+esc(notes[key]||"")+'</textarea></div>';
  }
- return '<section class="card"><h3>Daily Bible reading and devotion</h3>'+
+ return '<section class="card"><div class="qhead"><span class="tag p">Devotion</span><span class="mins">15 min</span></div>'+
+  '<h3>The Scroll Keeper’s Journal</h3><p class="from">From Elder Shem · '+esc(WEEKS[DAYS[n-1].w].st.t)+'</p>'+
+  '<p class="qtext">'+esc(DEVOTION_SCENES[DAYS[n-1].w])+' Read '+esc(reading.ref)+' and record what you discover.</p>'+
+  '<p class="tiny">Tiny version: Read '+esc(passage)+', write one observation, and pray about it.</p>'+
   '<div class="links">'+linkHtml([["Read "+reading.ref+" (BSB)",reading.url]])+'</div>'+
-  '<p>Read the chapter once. Then reread '+esc(passage)+' with these questions in mind.</p>'+
+  '<details class="questjournal"><summary>Open your study journal</summary><div class="journalpages"><p>Read the chapter once. Then reread '+esc(passage)+' with these questions in mind.</p>'+
   answer("observe","Observe",focus[1])+
   answer("interpret","Interpret","In your own words, what is the main point of these verses in context? Which phrase supports your reading? Write down one question you still have.")+
   answer("apply","Put it into practice","Where does this passage touch a real decision or relationship today? Name one action, when you will take it, and how you will know you followed through.")+
   answer("pray","Pray","Turn one phrase from the passage into a prayer in your own words. Be specific about what you want to thank God for or ask Him to help you do.")+
   '<details><summary>Another question to consider</summary><p>'+esc(reading.reflection)+'</p><p><b>Prayer prompt</b> '+esc(reading.prayer)+'</p></details>'+
-  '<p class="note">Your answers save in this browser as you type.</p>'+
-  '<label class="toggle"><input type="checkbox" data-act="devotion" data-n="'+n+'"'+(st.devotion?" checked":"")+'> Mark devotion complete</label></section>';
+  '<p class="note">Your answers save in this browser as you type.</p></div></details>'+
+  qbtns(n,"devotion",st.devotion)+'</section>';
 }
 function viewToday(){
  var t=todayIdx(),n=curDay(),d=DAYS[n-1],st=ds(n),W=WEEKS[d.w],h="",hp=bossHP(d.w),dm=Math.min(weekDmg(d.w),hp),dead=defeated(d.w);
- var minTiny=5+SESSION+2+5;
+ var minTiny=5+SESSION+2+5+3;
  h+='<div class="card"><div class="daybar"><div><h2>Day '+n+' · '+DOW[d.wd]+'</h2><p class="sub">'+fmtDate(dayDate(n))+' · Chapter '+(d.w+1)+': '+esc(W.st.t)+'</p></div>'+
   '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span><span class="chip">Whales: '+W.wl+'</span></div></div>'+
   '<p>'+BANNER[d.wd]+(d.wd===S.restWd?' Your rest-day schools skip today.':'')+'</p><p class="note">About '+dayMins(d)+' minutes of quests today, plus your shift on church days. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
@@ -1227,7 +1249,7 @@ document.addEventListener("click",function(e){
  else if(a==="equipnow"){var it=itemById(b.getAttribute("data-id"));if(it){S.equip[it.slot]=it.id;save();ui.glow=10;}closeOverlay();render(true);}
  else if(a==="equip"){var it2=itemById(b.getAttribute("data-id"));if(it2){S.equip[it2.slot]=(S.equip[it2.slot]===it2.id)?"":it2.id;save();ui.glow=10;render(true);}}
  else if(a==="gear"){var w=+b.getAttribute("data-w"),v0=b.getAttribute("data-v");act(function(){S.choice[w]=(S.choice[w]===v0)?"":v0;});}
- else if(a==="q"){var n=+b.getAttribute("data-n"),k=b.getAttribute("data-k"),v=+b.getAttribute("data-v");act(function(){var st=ds(n);st[k]=st[k]===v?0:v;},k==="p"?"p":k==="m"?"m":"k");}
+ else if(a==="q"){var n=+b.getAttribute("data-n"),k=b.getAttribute("data-k"),v=+b.getAttribute("data-v");act(function(){var st=ds(n);st[k]=st[k]===v?0:v;},k);}
  else if(a==="open"){ui.day=+b.getAttribute("data-n");ui.tab="today";render();window.scrollTo(0,0);}
  else if(a==="today"){ui.day=null;render();}
  else if(a==="dnext"){
@@ -1255,7 +1277,6 @@ document.addEventListener("change",function(e){
  else if(a==="f"){var n=+el.getAttribute("data-n");act(function(){ds(n).f=el.checked?1:0;});}
  else if(a==="t"){var n2=+el.getAttribute("data-n"),i=+el.getAttribute("data-i");act(function(){ds(n2).t[i]=el.checked?1:0;},"s");}
  else if(a==="bible"){var w=+el.getAttribute("data-w");act(function(){(S.weeks[w]=S.weeks[w]||{}).b=el.checked?1:0;},"b");}
- else if(a==="devotion"){ds(+el.getAttribute("data-n")).devotion=el.checked;save();}
  else if(a==="lg"){S.letgo[el.getAttribute("data-i")]=el.checked;save();render(true);}
  else if(a==="fx"){S.fx=el.checked;save();render(true);}
  else if(a==="rest"){S.restWd=+el.value;save();render(true);}
