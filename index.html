@@ -168,7 +168,7 @@ var PRESET=window.QUEST_PRESET||{};
 var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 var SEASONS=["Season 1 · Lay the foundation","Season 2 · Run the race","Season 3 · Reap the harvest"];
 var BANNER=["Builder Monday: your biggest focus block. Protect tonight for rest.","Study Tuesday: money, school, your deep Bible study and a message to prepare.","Church day: short quests around your shift. Train before or after.","Church day: short quests around your shift. Train before or after.","Church day: short quests around your shift. Friday review tonight.","Boss day: finish strong, rehearse Sunday, and fight this week's boss.","Service day: tiny quests only. Rest tonight."];
-var MM=[90,60,25,25,25,20,10], PM=[15,45,20,10,10,30,5], WM=[30,30,25,25,25,25,15];
+var MM=[90,60,25,25,25,20,10], PM=[15,90,20,10,10,30,5], WM=[30,30,25,25,25,25,15];
 var SFOCUS=[60,60,25,25,25,0,0], STOUCH=[10,10,5,5,5,5,5];
 var TINY={m:"Do 5 minutes of today's money task, or send 1 proposal.",p:"Pray for 2 minutes.",w:"10 swings, 3 times, resting as needed (about 5 minutes).",s:"Open the course and read one paragraph (2 minutes)."};
 var LV=[[0,"Apprentice"],[500,"Builder"],[1200,"Craftsman"],[2100,"Outreach Warrior"],[3200,"Closer"],[4500,"Faithful Steward"],[6000,"Master Builder"],[7600,"Shepherd-Entrepreneur"],[9200,"Kingdom Craftsman"],[10800,"Overcomer"]];
@@ -195,7 +195,7 @@ var WEEKS=[
   ["Update skills, education and rate (the new rate in the file is a suggestion). Do your Friday review: write one win.","",""],
   ["Open the Parking Lot tab. Hide the free Skool groups you never open so they stop pulling you away.","",""]],
   sh:{th:"Prayer",ps:"Matthew 6:5-15",act:"Pray for 15 minutes before your shift. Write a list of 10 people to pray for.",q:"how pastors build a daily prayer habit"},
-  st:{t:"The News",sec:"broken gate",p:"A traveler reaches Ashenford with bad news from home: the great wall lies in rubble and the people have stopped looking up. You hear it, sit down, and cannot eat. You pray until the lamp burns low, because tonight prayer is not the warm-up for the work. It is the work. At dawn you stand with a plan and one request: let this go well."},
+  st:{t:"The News",sec:"broken gate",p:"A traveler reaches you, far from Ashenford, with bad news from the city: the great wall lies in rubble and the people have stopped looking up. You hear it, sit down, and cannot eat. You pray until the lamp burns low, because tonight prayer is not the warm-up for the work. It is the work. At dawn you stand with a plan and one request: let this go well."},
   boss:{n:"The Rubble Golem",hue:25,weak:"Overwhelm. Weak to: one small stone a day."},item:{n:"Torch of the Night Watch",f:"Start with prayer, then build."}},
  {n:"Build proof",wl:"Profile",m:[
   ["Build concept site #1: a nonprofit homepage. Screenshot it on a laptop and a phone. Label it 'Concept project'.","wordpress nonprofit website tutorial",""],
@@ -205,7 +205,7 @@ var WEEKS=[
   ["Publish Fiverr Gig 2 (WordPress redesign) and record a 30 to 45 second gig video. Friday review.","fiverr gig video tips",""],
   ["Add the 2 Project Catalog listings on Upwork. Send your first 3 proposals.","upwork project catalog how to","uwNew"]],
   sh:{th:"Vision",ps:"Habakkuk 2:1-3",act:"Write your church's one-year vision in three sentences and share it with one leader.",q:"how to cast vision as a pastor"},
-  st:{t:"Night Ride",sec:"fallen wall",p:"Before you tell anyone your plan, you ride out alone in the dark with a few companions and walk the ruined wall, counting the damage by moonlight. Vision starts with an honest look. By morning you can say what you see in a few clear sentences, and the people lean in. Someone says it first: let us start rebuilding."},
+  st:{t:"Night Ride",sec:"fallen wall",p:"You reach Ashenford. Before you tell anyone your plan, you ride out alone in the dark with a few companions and walk the ruined wall, counting the damage by moonlight. Vision starts with an honest look. By morning you can say what you see in a few clear sentences, and the people lean in. Someone says it first: let us start rebuilding."},
   boss:{n:"The Doubt Wraith",hue:265,weak:"Fog and second-guessing. Weak to: one clear sentence about where you are going."},item:{n:"Surveyor's Cord",f:"See the whole job before you start."}},
  {n:"First volume",wl:"Proposals",m:[
   ["Whales Proposals lessons. Build a proposal skeleton: a first line about THEIR site, one proof point, one question. Send 5 proposals.","upwork proposal tips that win jobs","uwProposals"],
@@ -318,7 +318,7 @@ var WEEKS=[
   st:{t:"Remember Me",sec:"storehouse",p:"You return after time away and find old habits creeping back: a storeroom misused, the day of rest ignored. You clean house and set the guard again. Finishing a wall once is different from keeping a city for good, and now you know the difference. The wall stands. What you built was the one who built it."},
   boss:{n:"The Great Drift",hue:0,weak:"Slowly going back to old habits. Weak to: your weekly routine, kept after day 90."},item:{n:"Wall-Keeper's Crown",f:"You finished, and now you keep."}}
 ];
-var PROLOGUE="Ashenford was once a city no army could take. Now its wall is rubble, and its people have stopped looking up. You are a shepherd by calling and a builder by choice, and you have 90 days. Each week is one chapter, loosely drawn from the book of Nehemiah. Each Saturday a boss blocks the way, and every quest you finish is a stone on the wall. Start small. Stones add up.";
+var PROLOGUE="Ashenford was once a city no army could take. Now its wall is rubble, and its people have stopped looking up. You live far away, but the news has reached you and you cannot unhear it. You are a shepherd by calling and a builder by choice, and you have 90 days. Each week is one chapter, loosely drawn from the book of Nehemiah. Each Saturday a boss blocks the way, and every quest you finish is a stone on the wall. Start small. Stones add up.";
 var EPILOGUE="The wall stands. You are not the same person who started. Tomorrow you decide what to build next, and this time you know how.";
 var SCHOOL_V=["Watch or read the next lecture. Write 5 bullet notes.","Read the assigned chapter and answer 3 questions in your own words.","Work on your next assignment: two focused 25-minute rounds.","Review your notes, quiz yourself, and submit anything due."];
 var TOUCH="Touch it (5 min): open the course and do the next small step. Read a page, watch 5 minutes, or post once.";
@@ -360,7 +360,7 @@ var DAYS=[];
   if(wk){var typ=["A","B","C"][((n-1)/2)%3];wt=typ;wtext=WK[typ].p[phase];if(wd===6)wtext="Short version (Sunday): do about half the rounds. "+wtext;}
   var p=[
    "Rest and reflect (15 min): thank God for 3 things. Read "+sh.ps+".",
-   "Study (45 min): read "+sh.ps+" and note 3 observations for your next message or lesson.",
+   "Weekly deep Bible study on Nehemiah "+(w+1)+" (about 90 min). Follow the steps in the study card below. It counts as your Shepherd quest today.",
    "On your shift: "+sh.act,
    "Pray by name for 5 people from your list (10 min).",
    "Check in with 2 people by call or text (10 min).",
@@ -537,12 +537,12 @@ function viewToday(){
  if(n===1)h+='<section class="story"><span class="chip">Prologue</span><h3>Ashenford</h3><p class="tx">'+esc(PROLOGUE)+'</p></section>';
  if(d.wd===0)h+='<section class="story"><span class="chip">Chapter '+(d.w+1)+'</span><h3>'+esc(W.st.t)+'</h3><p class="tx">'+esc(W.st.p)+'</p><p class="note">My paraphrase, loosely drawn from Nehemiah '+(d.w+1)+'. Read the chapter itself: <a href="'+esc(bible("Nehemiah "+(d.w+1)))+'" target="_blank" rel="noopener">Nehemiah '+(d.w+1)+'</a></p></section>';
  else h+='<p class="dispatch">'+DISPATCH[d.wd](W.st.sec)+'</p>';
- if(d.sat)h+='<div class="card"><p><b>Boss battle day.</b> '+(d.tower?'This is a season boss, worth a bigger bonus.':'Finish your quests and the boss falls.')+' You can finish any catch-up on Sunday to land the last hit.</p></div>';
+ if(d.sat)h+='<div class="card"><p><b>Boss battle day.</b> '+(d.tower?'This is a season boss, worth a bigger bonus.':'Finish your quests and the boss falls.')+' On Sunday you can still tick any Mon to Sat quests you finished late, or this week\'s deep Bible study, to land the last hit. Sunday\'s own quests don\'t count against the boss.</p></div>';
  h+=bossCard(d.w,hit);
  h+='<div class="'+(S.minMode?"minmode":"")+'" style="display:flex;flex-direction:column;gap:16px">';
  h+=questCard(d,"m","Money","m",d.m,d.mm,TINY.m,linkHtml([d.ml?LINKS[d.ml]:null,d.my?["Watch: search YouTube",yt(d.my)]:null]));
  h+=schoolCard(d);
- h+=questCard(d,"p","Shepherd","p",d.p,d.pm,TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
+ h+=questCard(d,"p","Shepherd","p",d.p,d.pm,d.wd===1?"Read the chapter once (10 minutes).":TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
  h+=workoutCard(d);
  h+='</div>';
  var wb=S.weeks[d.w]&&S.weeks[d.w].b,ch="Nehemiah "+(d.w+1);
@@ -604,7 +604,7 @@ function viewStory(){
  var t=todayIdx(),h='<div class="card"><h2>The story so far</h2><p class="note">Chapters unlock each Monday. These are my own paraphrases, loosely drawn from Nehemiah. Read the real chapter for the real thing.</p></div>';
  h+='<section class="story"><span class="chip">Prologue</span><h3>Ashenford</h3><p class="tx">'+esc(PROLOGUE)+'</p></section>';
  WEEKS.forEach(function(W,w){
-  if(t>=w*7+1||(t<1&&w===0&&false)){
+  if(t>=w*7+1||w===0){
    h+='<section class="story"><span class="chip">Chapter '+(w+1)+(defeated(w)?" · boss defeated":"")+'</span><h3>'+esc(W.st.t)+'</h3><p class="tx">'+esc(W.st.p)+'</p><p class="note">Boss: '+esc(W.boss.n)+'. <a href="'+esc(bible("Nehemiah "+(w+1)))+'" target="_blank" rel="noopener">Read Nehemiah '+(w+1)+'</a></p></section>';
   }else h+='<section class="story" style="opacity:.55"><span class="chip">Chapter '+(w+1)+'</span><h3>Locked</h3><p class="note">Unlocks on day '+(w*7+1)+'.</p></section>';
  });
