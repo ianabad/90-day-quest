@@ -183,11 +183,11 @@ var DOWF=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
 var SEASONS=["Season 1 · Lay the foundation","Season 2 · Run the race","Season 3 · Reap the harvest"];
 var BANNER=["Builder Monday: your biggest focus block. Protect tonight for rest.","Study Tuesday: money, school, your deep Bible study and a message to prepare.","Church day: short quests around your shift. Train before or after.","Church day: short quests around your shift. Train before or after.","Church day: short quests around your shift. Friday review tonight.","Boss day: finish strong, rehearse Sunday, and fight this week's boss.","Service day: serve well. Keep the other quests small and done early or late."];
 var MM=[90,60,25,25,25,20,10], PM=[15,90,20,10,10,30,5], WM=[30,30,25,25,25,25,15];
-// Weekly rounds, Monday through Sunday. Monday is the pastoral rest day.
-var PASTORAL_ROUNDS=[
+// Pastoral duties, Monday through Sunday. Monday is the pastoral rest day.
+// ROUNDS_BASE applies every week. The other two swap in depending on whether you are preaching that Sunday.
+var ROUNDS_BASE=[
  [],
  [
-  {id:"sermon",minutes:15,text:"Open Sunday’s preaching text. Write the main point in one sentence and one question a listener might bring to it."},
   {id:"care-plan",minutes:10,text:"Review the care requests entrusted to you. Arrange a time to call or visit the person whose need is most pressing."}
  ],
  [
@@ -202,14 +202,34 @@ var PASTORAL_ROUNDS=[
   {id:"service",minutes:15,text:"Walk through Sunday’s service with the person coordinating it. Confirm who owns each transition and fill one gap before rehearsal."},
   {id:"review",minutes:10,text:"Prepare a brief update for your supervising pastor or leadership team: one ministry need addressed, one follow-up still open, and any decision you need from them."}
  ],
- [
-  {id:"teaching",minutes:10,text:"Test the message’s application against a situation your congregation actually faces. Revise one example so a listener can act on it this week."},
-  {id:"handoff",minutes:5,text:"Give the service lead your final Scripture reference, response cue, and any changes that affect the team."}
- ],
+ [],
  [
   {id:"welcome",minutes:10,text:"Make time after the service for a newcomer or someone on the edges. Learn their name and ask whether they would like an introduction or follow-up."},
   {id:"next-week",minutes:5,text:"Before leaving, schedule one follow-up you promised today and thank a volunteer for a specific way they served."}
  ]
+];
+// When you are preaching this Sunday: message preparation, Tuesday through Saturday.
+var ROUNDS_SPEAK=[
+ [],
+ [{id:"sermon",minutes:15,text:"Open Sunday’s preaching text. Write the main point in one sentence and one question a listener might bring to it."}],
+ [{id:"outline",minutes:30,text:"Outline the message: the main point, two or three movements, and the response you want people to leave with."}],
+ [{id:"draft",minutes:30,text:"Write or refine the message. Add one illustration from real life and one clear invitation to respond."}],
+ [{id:"polish",minutes:20,text:"Cut what doesn’t serve the main point. Prepare your notes, slides and Scripture reading, and send what the team needs."}],
+ [
+  {id:"teaching",minutes:10,text:"Test the message’s application against a situation your congregation actually faces. Revise one example so a listener can act on it this week."},
+  {id:"handoff",minutes:5,text:"Give the service lead your final Scripture reference, response cue, and any changes that affect the team."}
+ ],
+ []
+];
+// When someone else is preaching: support them and pray over the service.
+var ROUNDS_REST=[
+ [],
+ [{id:"support",minutes:10,text:"Read the text this Sunday’s speaker will preach. Write down one question or observation you could share with them."}],
+ [],
+ [],
+ [],
+ [{id:"encourage",minutes:5,text:"Send the speaker a note of encouragement and ask whether they need anything before Sunday."}],
+ []
 ];
 var SESSION=30;
 var TINY={m:"Do 5 minutes of today's money task, or send 1 proposal.",p:"Pray for 2 minutes.",w:"10 swings, 3 times, resting as needed (about 5 minutes).",s:"Rough day: one 30-minute school session counts as the tiny version."};
@@ -603,7 +623,7 @@ var SCH_DEF=[
 function fresh(){
  var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
  while(sc.length<5)sc.push("School "+(sc.length+1));
- return {v:2,start:START_DATE,currentBook:"",days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
+ return {v:2,start:START_DATE,currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
 }
 function fixup(o){
  if(typeof o.currentBook!=="string")o.currentBook="";
@@ -611,7 +631,7 @@ function fixup(o){
  if(!o.sch||!o.sch.length)o.sch=SCH_DEF.map(function(x){return Object.assign({},x);});
  for(var i=0;i<5;i++)o.sch[i]=Object.assign({},SCH_DEF[i],o.sch[i]||{});
  if(o.restWd===undefined)o.restWd=0;
- o.equip=o.equip||{};o.choice=o.choice||{};o.talk=o.talk||{};o.weeks=o.weeks||{};o.days=o.days||{};
+ o.equip=o.equip||{};o.speak=o.speak||{};o.choice=o.choice||{};o.talk=o.talk||{};o.weeks=o.weeks||{};o.days=o.days||{};
  Object.values(o.days).forEach(function(day){if(day&&day.devotion===true)day.devotion=2;});
  // Move the old December 7 start forward if the run is still unplayed.
  if(o.start==="2026-12-07"&&!o.startChosen&&
@@ -656,14 +676,60 @@ function buildDays(){
    "Say Sunday's message out loud once (30 min).",
    "Serve fully. After the service, write one lesson learned (5 min)."][wd];
   var d={n:n,w:w,wd:wd,season:w<4?0:w<8?1:2,m:m,my:my,ml:ml,sv:SCHOOL_V[w%4],p:p,ps:sh.ps,
-    wk:wk,wt:wt,wtext:wtext,phase:phase,fri:wd===4,final:n===90,sat:wd===5,tower:wd===5&&(w===3||w===7||w===12),
-    mm:MM[wd],pm:PM[wd]+PASTORAL_ROUNDS[wd].reduce(function(sum,duty){return sum+duty.minutes;},0),wm:wk?WM[wd]:20};
+    wk:wk,wt:wt,wtext:wtext,phase:phase,fri:wd===4,final:w===12&&wd===5,sat:wd===5,tower:wd===5&&(w===3||w===7||w===12),
+    mm:MM[wd],pm:PM[wd],wm:wk?WM[wd]:20};
   DAYS.push(d);
   CHAPTER_DAYS[w].push(d);
  }
+ // If the run starts after Monday, carry the skipped kickoff tasks onto Day 1 as optional notes.
+ var first=DAYS[0];first.carry=[];
+ for(var ci=0;ci<first.wd&&ci<2;ci++)first.carry.push({t:WEEKS[0].m[ci][0],ml:WEEKS[0].m[ci][2]});
 }
 buildDays();
 function dayDate(n){return addDays(parse(S.start),n-1);}
+/* ---------- preaching rotation: the switch is stored by the real Sunday date, so it survives a start-date change ---------- */
+function sundayOf(d){return iso(addDays(dayDate(d.n),6-d.wd));}
+function isSpeaking(d){return !!S.speak[sundayOf(d)];}
+function dutiesFor(d){return (isSpeaking(d)?ROUNDS_SPEAK:ROUNDS_REST)[d.wd].concat(ROUNDS_BASE[d.wd]);}
+function shepBase(d){var sp=isSpeaking(d);return d.wd===5?(sp?30:20):d.wd===6?(sp?10:5):PM[d.wd];}
+function shepMins(d){return shepBase(d)+dutiesFor(d).reduce(function(sum,x){return sum+x.minutes;},0);}
+function shepText(d){
+ var sp=isSpeaking(d);
+ if(d.wd===5)return sp?d.p:"Walk the sanctuary and pray over Sunday's service, the speaker and any first-time guests (20 min).";
+ if(d.wd===6)return sp?"Preach. Afterward, write what landed, what didn't, and one thing to change next time (10 min).":d.p;
+ return d.p;
+}
+function banner(d){
+ var sp=isSpeaking(d),b=BANNER[d.wd];
+ if(d.wd===1&&!sp)b="Study Tuesday: money, school and your deep Bible study.";
+ if(d.wd===5&&!sp)b="Boss day: finish strong, pray over Sunday, and fight this week's boss.";
+ if(d.wd===6&&sp)b="Preaching day: preach, serve, and keep the other quests small.";
+ return b+(d.wd===S.restWd?' Your rest-day schools skip today.':'');
+}
+function coachFor(d){
+ var sp=isSpeaking(d);
+ if(d.wd===1)return sp?["shem","You are speaking Sunday. Start with the text, and let the deep study feed your preparation."]:["shem","Someone else is preaching Sunday. Read the text, and think about how you can support them."];
+ if(d.wd===5)return sp?["dara","Say the message out loud once, then let it rest. Boss day."]:["dara","Pray over the service and the speaker, then fight the boss. Boss day."];
+ if(d.wd===6&&sp)return ["shem","Today you carry the message. Speak plainly and trust the Lord with the rest."];
+ return COACH[d.wd];
+}
+function carryHtml(d){
+ if(!d.carry||!d.carry.length)return "";
+ return d.carry.map(function(c){return '<p class="note"><b>From the days before you started (optional):</b> '+esc(c.t)+(c.ml&&LINKS[c.ml]?' <a href="'+esc(LINKS[c.ml][1])+'" target="_blank" rel="noopener">'+esc(LINKS[c.ml][0])+'</a>':'')+'</p>';}).join("");
+}
+function speakCard(d){
+ var sun=sundayOf(d),on=!!S.speak[sun];
+ return '<div class="card"><label class="toggle"><input type="checkbox" data-act="speak" data-sun="'+sun+'"'+(on?" checked":"")+'> I am speaking this Sunday ('+esc(fmtDate(parse(sun)))+')</label><p class="note">'+(on?'Message prep is on: sermon work Tuesday to Saturday, rehearsal on Saturday, and a review after you preach.':'Message prep is off: support and prayer tasks for the speaker take its place.')+' Mark your whole rotation ahead in Settings.</p></div>';
+}
+function speakSettings(){
+ var h='<div class="card"><h3>Preaching Sundays</h3><p class="note">Tick the Sundays you are speaking. That week\'s Shepherd tasks change to match.</p>';
+ for(var w=0;w<13;w++){
+  var last=CHAPTER_DAYS[w].filter(function(x){return x.wd===6;})[0];if(!last)continue;
+  var sun=iso(dayDate(last.n));
+  h+='<label class="check"><input type="checkbox" data-act="speak" data-sun="'+sun+'"'+(S.speak[sun]?" checked":"")+'><span>'+esc(fmtDate(parse(sun)))+' · Chapter '+(w+1)+'</span></label>';
+ }
+ return h+'</div>';
+}
 function sched(n){
  var d=DAYS[n-1],ds_=iso(dayDate(n)),out=[];
  for(var i=0;i<5;i++){
@@ -675,7 +741,7 @@ function sched(n){
  }
  return out;
 }
-function dayMins(d){return 15+((S.days[d.n]||{}).bookRead||S.currentBook.trim()?15:0)+d.mm+sched(d.n).length*SESSION+d.pm+d.wm;}
+function dayMins(d){return 15+((S.days[d.n]||{}).bookRead||S.currentBook.trim()?15:0)+d.mm+sched(d.n).length*SESSION+shepMins(d)+d.wm;}
 function ds(n){var d=S.days[n];if(!d)d=S.days[n]={m:0,p:0,k:0,t:[0,0,0,0,0],f:0};if(!d.t)d.t=[0,0,0,0,0];return d;}
 function touches(st){var c=0;for(var i=0;i<5;i++)if(st.t&&st.t[i])c++;return c;}
 function schoolVal(d,st){
@@ -798,7 +864,7 @@ function drawHeroCanvas(cv,sc,state){
 /* ---------- ui state ---------- */
 var reduce=false;try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
 function fxOn(){return S.fx!==false&&!reduce;}
-var ui={tab:"today",day:null,timer:1500,timerOn:false,tid:null,fx:null,queue:[],frame:0,atk:0,flash:0,dmgT:0,dmgTxt:"",glow:0,
+var ui={open:{},tab:"today",day:null,timer:1500,timerOn:false,tid:null,fx:null,queue:[],frame:0,atk:0,flash:0,dmgT:0,dmgTxt:"",glow:0,
   hero:{tier:0,eq:{}},scene:null,dday:0,dpage:0,dchars:0,dt:null,replay:0};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function fmtDate(d){return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});}
@@ -838,7 +904,7 @@ function dlgPages(d){
  if(d===CHAPTER_DAYS[d.w][0])sentencePages(W.st.p).forEach(function(t){P.push({w:"hana",t:t});});
  if(d.wd!==0)P.push({w:"hana",t:DISPATCH[d.wd](W.st.sec)});
  if(d.sat)P.push({w:"hana",t:"Scouting report: "+W.boss.n+" blocks the road. "+W.boss.weak});
- P.push({w:COACH[d.wd][0],t:COACH[d.wd][1]});
+ var co=coachFor(d);P.push({w:co[0],t:co[1]});
  if(d===CHAPTER_DAYS[d.w][0])P.push({w:"dara",t:"Before you go, pick your gear for the week in the gear box below."});
  return P;
 }
@@ -878,14 +944,14 @@ function qbtns(n,k,v){
 }
 function pastoralChecklist(d){
  var checked=ds(d.n).pastoral||{};
- return PASTORAL_ROUNDS[d.wd].map(function(duty){
+ return dutiesFor(d).map(function(duty){
   return '<label class="toggle qtext"><input type="checkbox" data-act="pastoral" data-n="'+d.n+'" data-duty="'+duty.id+'"'+(checked[duty.id]?' checked':'')+'><span>'+esc(duty.text)+' <small class="mins">'+duty.minutes+' min</small></span></label>';
  }).join("");
 }
 function questCard(d,k,label,cls,title,from,text,mins,tiny,links){
  var v=ds(d.n)[k]||0;
  return '<section class="card"><div class="qhead"><span class="tag '+cls+'">'+label+'</span><span class="mins">'+mins+' min</span></div><h3>'+title+'</h3><p class="from">From '+from+'</p>'+
-  '<p class="qtext">'+esc(text)+'</p>'+(k==="p"?pastoralChecklist(d):"")+'<p class="tiny">Tiny version: '+esc(tiny)+'</p>'+(links?'<div class="links">'+links+'</div>':'')+qbtns(d.n,k,v)+'</section>';
+  '<p class="qtext">'+esc(text)+'</p>'+(k==="m"?carryHtml(d):"")+(k==="p"?pastoralChecklist(d):"")+'<p class="tiny">Tiny version: '+esc(tiny)+'</p>'+(links?'<div class="links">'+links+'</div>':'')+qbtns(d.n,k,v)+'</section>';
 }
 function schoolCard(d){
  var st=ds(d.n),sc=sched(d.n),h='<section class="card"><div class="qhead"><span class="tag s">School</span><span class="mins">'+sc.length*SESSION+' min</span></div><h3>The Scribe\'s Lessons</h3><p class="from">From Scribe Eli</p>';
@@ -1049,12 +1115,12 @@ function devotionCard(n,st){
   '<p class="qtext">'+esc(DEVOTION_SCENES[DAYS[n-1].w])+' Read '+esc(reading.ref)+' and record what you discover.</p>'+
   '<p class="tiny">Tiny version: Read '+esc(passage)+', write one observation, and pray about it.</p>'+
   '<div class="links">'+linkHtml([["Read "+reading.ref+" (BSB)",reading.url],["Bible study music · instrumental piano",yt("dvLQO0qdBtY")]])+'</div>'+
-  '<details class="questjournal"><summary>Open your study journal</summary><div class="journalpages"><p>Read the chapter once. Then reread '+esc(passage)+' with these questions in mind.</p>'+
+  '<details class="questjournal" id="journal-'+n+'"'+(ui.open["journal-"+n]?" open":"")+'><summary>Open your study journal</summary><div class="journalpages"><p>Read the chapter once. Then reread '+esc(passage)+' with these questions in mind.</p>'+
   answer("observe","Observe",focus[1])+
   answer("interpret","Interpret","In your own words, what is the main point of these verses in context? Which phrase supports your reading? Write down one question you still have.")+
   answer("apply","Put it into practice","Where does this passage touch a real decision or relationship today? Name one action, when you will take it, and how you will know you followed through.")+
   answer("pray","Pray","Turn one phrase from the passage into a prayer in your own words. Be specific about what you want to thank God for or ask Him to help you do.")+
-  '<details><summary>Another question to consider</summary><p>'+esc(reading.reflection)+'</p><p><b>Prayer prompt</b> '+esc(reading.prayer)+'</p></details>'+
+  '<details id="more-'+n+'"'+(ui.open["more-"+n]?" open":"")+'><summary>Another question to consider</summary><p>'+esc(reading.reflection)+'</p><p><b>Prayer prompt</b> '+esc(reading.prayer)+'</p></details>'+
   '<p class="note">Your answers save in this browser as you type.</p></div></details>'+
   qbtns(n,"devotion",st.devotion)+'</section>';
 }
@@ -1063,10 +1129,11 @@ function viewToday(){
  var minTiny=5+SESSION+2+5+3;
  h+='<div class="card"><div class="daybar"><div><h2>Day '+n+' · '+DOW[d.wd]+'</h2><p class="sub">'+fmtDate(dayDate(n))+' · Chapter '+(d.w+1)+': '+esc(W.st.t)+'</p></div>'+
   '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span><span class="chip">Whales: '+W.wl+'</span></div></div>'+
-  '<p>'+BANNER[d.wd]+(d.wd===S.restWd?' Your rest-day schools skip today.':'')+'</p><p class="note">About '+dayMins(d)+' minutes of quests today. On church days, count pastoral duties as part of your shift. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
+  '<p>'+banner(d)+'</p><p class="note">About '+dayMins(d)+' minutes of quests today. On church days, count pastoral duties as part of your shift. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
   (t<1?'<p class="note">Your start date is still ahead. Visit the Cleanse tab today.</p>':'')+
   (n!==Math.min(t,90)&&t>=1&&t<=90?'<div class="row"><button class="btn ghost" data-act="today">Back to today (day '+Math.min(t,90)+')</button></div>':'')+
   '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: show only the tiny versions</label></div>';
+ h+=speakCard(d);
  h+=devotionCard(n,st);
  h+=bookCard(n,st);
  h+=viewDialog(d);
@@ -1080,7 +1147,7 @@ function viewToday(){
  h+='<div class="'+(S.minMode?"minmode":"")+'" style="display:flex;flex-direction:column;gap:16px">';
  h+=questCard(d,"m","Money","m","The Merchant's Contract","Merchant Gil",d.m,d.mm,TINY.m,linkHtml([d.ml?LINKS[d.ml]:null,d.my?["Watch the video guide",yt(d.my)]:null]));
  h+=schoolCard(d);
- h+=questCard(d,"p","Shepherd","p","The Shepherd's Round","Elder Shem",d.p,d.pm,d.wd===1?"Read the chapter once (10 minutes).":TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
+ h+=questCard(d,"p","Shepherd","p","The Shepherd's Round","Elder Shem",shepText(d),shepMins(d),d.wd===1?"Read the chapter once (10 minutes).":TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
  h+=workoutCard(d);
  h+='</div>';
  var wb=S.weeks[d.w]&&S.weeks[d.w].b,chp="Nehemiah "+(d.w+1),chapter=CHAPTER_DAYS[d.w];
@@ -1190,7 +1257,7 @@ function viewSet(){
  var h='<div class="card"><h2>Camp setup</h2><div class="row"><label for="st">Start date</label><input type="date" id="st" value="'+esc(S.start)+'" data-act="start"></div>'+
   '<div class="row"><label for="rd">Rest day</label><select id="rd" data-act="rest">'+DOWF.map(function(x,i){return '<option value="'+i+'"'+(S.restWd===i?" selected":"")+'>'+x+'</option>';}).join("")+'</select></div>'+
   '<p class="note">Schools marked "rests on the rest day" skip it. Nothing else changes on that day.</p>'+
-  '<label class="toggle"><input type="checkbox" id="fxk" data-act="fx"'+(S.fx!==false?" checked":"")+'> Animations and confetti (they also turn off if your device asks for reduced motion)</label></div>'+
+  '<label class="toggle"><input type="checkbox" id="fxk" data-act="fx"'+(S.fx!==false?" checked":"")+'> Animations and confetti (they also turn off if your device asks for reduced motion)</label></div>'+speakSettings()+
   '<div class="card"><h3>Your reading</h3><label for="currentBook">Current book</label><input type="text" id="currentBook" data-act="currentBook" value="'+esc(S.currentBook)+'" placeholder="Book title"><p class="note">Completed days keep the title you read.</p></div>'+
   '<div class="card"><h3>Your schools</h3><p class="note">Each scheduled school is a session of at least '+SESSION+' minutes. Check that each rule sits next to the right school.</p>';
  S.schools.forEach(function(nm,i){var c=S.courses[i]||{},sc=S.sch[i];
@@ -1288,6 +1355,7 @@ function tick(){
  if(ui.timer<=0){clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;toast("Time. Stand up, stretch, then tick off what you did.");render(true);return;}
  if(el)el.textContent=fmtTimer(ui.timer);
 }
+document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.tagName==="DETAILS"&&t.id)ui.open[t.id]=t.open;},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("ovhost").firstChild)closeOverlay();});
 document.addEventListener("click",function(e){
  var b=e.target.closest("[data-act]");if(!b)return;var a=b.getAttribute("data-act");
@@ -1335,6 +1403,7 @@ document.addEventListener("change",function(e){
   day.pastoral[el.getAttribute("data-duty")]=el.checked;
   save();
  }
+ else if(a==="speak"){var sunDate=el.getAttribute("data-sun");if(el.checked)S.speak[sunDate]=true;else delete S.speak[sunDate];save();render(true);}
  else if(a==="bible"){var w=+el.getAttribute("data-w");act(function(){(S.weeks[w]=S.weeks[w]||{}).b=el.checked?1:0;},"b");}
  else if(a==="lg"){S.letgo[el.getAttribute("data-i")]=el.checked;save();render(true);}
  else if(a==="fx"){S.fx=el.checked;save();render(true);}
@@ -1361,7 +1430,7 @@ document.addEventListener("input",function(e){
  else if(a==="reward"){S.reward=el.value;save();}
 });
 window.__q90={DAYS:DAYS,WEEKS:WEEKS,S:function(){return S;},setS:function(o){S=o;},load:load,sched:sched,dayCore:dayCore,dayMax:dayMax,weekMax:weekMax,bossHP:bossHP,weekDmg:weekDmg,defeated:defeated,totalXP:totalXP,level:level,workouts:workouts,rankOf:rankOf,ds:ds,streak:streak,owned:owned,activeEquip:activeEquip,LV:LV,
- sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS};
+ sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
 render();
 })();
 </script>
