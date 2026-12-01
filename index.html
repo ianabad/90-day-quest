@@ -437,11 +437,12 @@ function drawGrid(ctx,rows,pal,x,y,sc){
 }
 /* ---------- state ---------- */
 var KEY="quest90.v2", OLD="quest90.v1";
+var START_DATE="2026-12-01";
 function pad(x){return (x<10?"0":"")+x;}
 function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function parse(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2]);}
 function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
-function nextMonday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),k=(x.getDay()+6)%7;return k===0?x:addDays(x,7-k);}
+function weekday(d){return (d.getDay()+6)%7;}
 /* schedule rules by slot: mode off/daily/eo (every other day), par decides odd or even days, skip = rests on the rest day */
 var SCH_DEF=[
  {mode:"daily",skip:true,starts:"",done:false,par:0},
@@ -453,13 +454,18 @@ var SCH_DEF=[
 function fresh(){
  var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
  while(sc.length<5)sc.push("School "+(sc.length+1));
- return {v:2,start:iso(nextMonday(new Date())),days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
+ return {v:2,start:START_DATE,days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
 }
 function fixup(o){
+ if(typeof o.start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(o.start)||iso(parse(o.start))!==o.start)o.start=START_DATE;
  if(!o.sch||!o.sch.length)o.sch=SCH_DEF.map(function(x){return Object.assign({},x);});
  for(var i=0;i<5;i++)o.sch[i]=Object.assign({},SCH_DEF[i],o.sch[i]||{});
  if(o.restWd===undefined)o.restWd=0;
  o.equip=o.equip||{};o.choice=o.choice||{};o.talk=o.talk||{};o.weeks=o.weeks||{};o.days=o.days||{};
+ // Move the old December 7 start forward if the run is still unplayed.
+ if(o.start==="2026-12-07"&&!o.startChosen&&
+   !Object.values(o.days).some(function(d){return d&&(anyAct(d)||d.f);})&&
+   !Object.values(o.weeks).some(function(w){return w&&w.b;}))o.start=START_DATE;
  if(window.QUEST_FIX)window.QUEST_FIX(o);
  return o;
 }
@@ -480,10 +486,13 @@ var S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 /* ---------- days ---------- */
-var DAYS=[];
-(function(){
+var DAYS=[],CHAPTER_DAYS=[];
+function buildDays(){
+ DAYS.length=0;
+ CHAPTER_DAYS=WEEKS.map(function(){return [];});
+ var firstWd=weekday(parse(S.start));
  for(var n=1;n<=90;n++){
-  var w=Math.floor((n-1)/7), wd=(n-1)%7, W=WEEKS[w], sh=W.sh, m, ml=null, my="";
+  var slot=firstWd+n-1, w=Math.min(Math.floor(slot/7),WEEKS.length-1), wd=slot%7, W=WEEKS[w], sh=W.sh, m, ml=null, my="";
   if(wd<6){m=W.m[wd][0];my=W.m[wd][1];ml=W.m[wd][2];}else{m=SUN_MONEY;}
   var phase=w<4?0:w<8?1:2, wk=(n%2===1), wt=null, wtext="";
   if(wk){var typ=["A","B","C"][((n-1)/2)%3];wt=typ;wtext=WK[typ].p[phase];if(wd===6)wtext="Short version (Sunday): do about half the rounds. "+wtext;}
@@ -495,11 +504,14 @@ var DAYS=[];
    "Check in with 2 people by call or text (10 min).",
    "Say Sunday's message out loud once (30 min).",
    "Serve fully. After the service, write one lesson learned (5 min)."][wd];
-  DAYS.push({n:n,w:w,wd:wd,season:w<4?0:w<8?1:2,m:m,my:my,ml:ml,sv:SCHOOL_V[w%4],p:p,ps:sh.ps,
-    wk:wk,wt:wt,wtext:wtext,phase:phase,fri:wd===4,final:n===90,sat:wd===5,tower:(n===28||n===56||n===90),
-    mm:MM[wd],pm:PM[wd],wm:wk?WM[wd]:20});
+  var d={n:n,w:w,wd:wd,season:w<4?0:w<8?1:2,m:m,my:my,ml:ml,sv:SCHOOL_V[w%4],p:p,ps:sh.ps,
+    wk:wk,wt:wt,wtext:wtext,phase:phase,fri:wd===4,final:n===90,sat:wd===5,tower:wd===5&&(w===3||w===7||w===12),
+    mm:MM[wd],pm:PM[wd],wm:wk?WM[wd]:20};
+  DAYS.push(d);
+  CHAPTER_DAYS[w].push(d);
  }
-})();
+}
+buildDays();
 function dayDate(n){return addDays(parse(S.start),n-1);}
 function sched(n){
  var d=DAYS[n-1],ds_=iso(dayDate(n)),out=[];
@@ -528,17 +540,17 @@ function dayCore(d){
  var st=S.days[d.n];if(!st)return 0;var x=0,bf=buff(d.w),mv=st.m===2?20:st.m===1?10:0;
  if(bf==="torch")mv=Math.round(mv*1.25);
  x+=mv;x+=st.p===2?20:st.p===1?10:0;
- var sc=sched(d.n),c=touches(st),all=sc.length>0&&sc.every(function(i){return st.t[i];});
+ var sc=sched(d.n),c=touches(st),all=st.t&&sc.length>0&&sc.every(function(i){return st.t[i];});
  x+=c*(15+(bf==="scroll"?3:0))+(all?10:0);
  if(d.wk)x+=st.k===2?30:st.k===1?15:0;else x+=st.k?10:0;
  var r=req(d);if(r.every(function(k){return val(d,st,k)>0;}))x+=15;
  if(st.f)x+=d.final?100:d.fri?25:0;
  return x;
 }
-function dayMax(d){var s=sched(d.n).length;return 20+s*15+(s?10:0)+20+(d.wk?30:10)+15+(d.fri?25:0)+(d.final?100:0);}
-function weekMax(w){var t=40;for(var i=0;i<6;i++)t+=dayMax(DAYS[w*7+i]);return t;}
+function dayMax(d){var s=sched(d.n).length;return 20+s*15+(s?10:0)+20+(d.wk?30:10)+15+(d.final?100:d.fri?25:0);}
+function weekMax(w){var t=40;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayMax(d);});return t;}
 function bossHP(w){return Math.round(0.6*weekMax(w)*(buff(w)==="shield"?0.9:1));}
-function weekDmg(w){var t=(S.weeks[w]&&S.weeks[w].b)?(40+(buff(w)==="scroll"?10:0)):0;for(var i=0;i<6;i++){var d=DAYS[w*7+i];if(d)t+=dayCore(d);}return t;}
+function weekDmg(w){var t=(S.weeks[w]&&S.weeks[w].b)?(40+(buff(w)==="scroll"?10:0)):0;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayCore(d);});return t;}
 function defeated(w){return weekDmg(w)>=bossHP(w);}
 function bossBonus(w){return defeated(w)?((w===3||w===7||w===12)?100:50):0;}
 function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);});for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
@@ -672,11 +684,11 @@ function sentencePages(txt){var ss=txt.match(/[^.!?]+[.!?]+/g)||[txt],pg=[],i;fo
 function dlgPages(d){
  var P=[],W=WEEKS[d.w];
  if(d.n===1)sentencePages(PROLOGUE).forEach(function(t){P.push({w:"hana",t:t});});
- if(d.wd===0)sentencePages(W.st.p).forEach(function(t){P.push({w:"hana",t:t});});
- else P.push({w:"hana",t:DISPATCH[d.wd](W.st.sec)});
+ if(d===CHAPTER_DAYS[d.w][0])sentencePages(W.st.p).forEach(function(t){P.push({w:"hana",t:t});});
+ if(d.wd!==0)P.push({w:"hana",t:DISPATCH[d.wd](W.st.sec)});
  if(d.sat)P.push({w:"hana",t:"Scouting report: "+W.boss.n+" blocks the road. "+W.boss.weak});
  P.push({w:COACH[d.wd][0],t:COACH[d.wd][1]});
- if(d.wd===0)P.push({w:"dara",t:"Before you go, pick your gear for the week in the gear box below."});
+ if(d===CHAPTER_DAYS[d.w][0])P.push({w:"dara",t:"Before you go, pick your gear for the week in the gear box below."});
  return P;
 }
 function viewDialog(d){
@@ -773,13 +785,14 @@ function viewToday(){
  h+=questCard(d,"p","Shepherd","p","The Shepherd's Round","Elder Shem",d.p,d.pm,d.wd===1?"Read the chapter once (10 minutes).":TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
  h+=workoutCard(d);
  h+='</div>';
- var wb=S.weeks[d.w]&&S.weeks[d.w].b,chp="Nehemiah "+(d.w+1);
- if(d.wd===1){
+ var wb=S.weeks[d.w]&&S.weeks[d.w].b,chp="Nehemiah "+(d.w+1),chapter=CHAPTER_DAYS[d.w];
+ var studyDay=chapter.find(function(day){return day.wd===1;})||chapter[0];
+ if(d===studyDay){
   h+='<section class="card"><div class="qhead"><span class="tag p">The Scroll Room</span><span class="mins">90 min</span></div><h3>Weekly deep Bible study: '+chp+'</h3><ol>'+DEEP_STEPS.map(function(x){return '<li>'+esc(x[0])+'</li>';}).join("")+'</ol>'+
    '<div class="links">'+linkHtml([["Read "+chp+" on BibleGateway",bible(chp)],["Free study tools (Blue Letter Bible)",BLB],["Watch: inductive Bible study method",yt("inductive Bible study method")]])+'</div>'+
-   '<label class="toggle"><input type="checkbox" data-act="bible" data-w="'+d.w+'"'+(wb?" checked":"")+'> Deep study finished this week +'+(buff(d.w)==="scroll"?50:40)+' XP</label><p class="note">Tuesday is the day for it, but you can tick it any day this week.</p></section>';
+   '<label class="toggle"><input type="checkbox" data-act="bible" data-w="'+d.w+'"'+(wb?" checked":"")+'> Deep study finished this week +'+(buff(d.w)==="scroll"?50:40)+' XP</label><p class="note">You can tick it any day this week.</p></section>';
  }else{
-  h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="bible" data-w="'+d.w+'"'+(wb?" checked":"")+'> Weekly deep Bible study ('+chp+') finished +'+(buff(d.w)==="scroll"?50:40)+' XP</label><p class="note">The full study plan is on Tuesday.</p></div>';
+  h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="bible" data-w="'+d.w+'"'+(wb?" checked":"")+'> Weekly deep Bible study ('+chp+') finished +'+(buff(d.w)==="scroll"?50:40)+' XP</label><p class="note">The full study plan is on Day '+studyDay.n+'.</p></div>';
  }
  if(d.fri||d.final)h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="f" data-n="'+n+'"'+(st.f?" checked":"")+'> '+(d.final?'Final decision made and shared +100 XP':'Friday review done: wrote my wins and numbers +25 XP')+'</label></div>';
  if(n===90)h+='<section class="story"><span class="chip">Epilogue</span><p class="tx">'+esc(EPILOGUE)+'</p></section>';
@@ -790,18 +803,18 @@ function viewToday(){
 function fmtTimer(s){return pad(Math.floor(s/60))+":"+pad(s%60);}
 function viewMap(){
  var t=todayIdx(),sel=curDay(),h='<div class="card"><h2>The Wall</h2><p class="note">Every finished day is a brick. Tap a day to open it. Gold-edged bricks are season boss days. Dashed means a missed day.</p>';
- for(var w=0;w<13;w++){
+ CHAPTER_DAYS.forEach(function(chapter,w){
   h+='<div class="wk"><span class="wl">Ch.'+(w+1)+'</span><div class="bricks">';
-  for(var i=0;i<7;i++){
-   var d=DAYS[w*7+i];if(!d){h+='<span></span>';continue;}
+  for(var i=0;i<chapter[0].wd;i++)h+='<span></span>';
+  chapter.forEach(function(d){
    var st=S.days[d.n]||{},all=req(d).every(function(k){return val(d,st,k)>0;}),any=anyAct(st),cls=all?"done":any?"part":(d.n<t?"miss":"todo");
    h+='<button class="cell '+cls+(d.tower?" tower":"")+(d.n===t?" today":"")+(d.n===sel?" sel":"")+'" data-act="open" data-n="'+d.n+'" aria-label="Day '+d.n+', '+DOW[d.wd]+' '+fmtDate(dayDate(d.n))+'">'+d.n+'</button>';
-  }
+  });
   h+='</div></div>';
- }
+ });
  var done=0;DAYS.forEach(function(d){var st=S.days[d.n]||{};if(req(d).every(function(k){return val(d,st,k)>0;}))done++;});
  h+='<div class="legend"><span>Brick: all required quests done</span><span>Light: some</span><span>Dashed: missed</span></div></div>';
- h+='<div class="card"><p><b>'+done+'</b> of 90 days complete. Day 90 is Saturday, '+fmtDate(dayDate(90))+'.</p></div>';
+ h+='<div class="card"><p><b>'+done+'</b> of 90 days complete. Day 90 is '+fmtDate(dayDate(90))+'.</p></div>';
  return h;
 }
 function statRow(label,v,max,suffix){var p=Math.min(100,Math.round(v/Math.max(1,max)*100));return '<div class="stat"><b>'+label+'</b><div class="bar"><i style="width:'+p+'%"></i></div><span>'+v+(suffix||"")+'</span></div>';}
@@ -826,9 +839,10 @@ function viewStory(){
  var t=todayIdx(),h='<div class="card"><h2>Chronicle</h2><p class="note">Chapters unlock each Monday. These are my own paraphrases, loosely drawn from Nehemiah. Read the real chapter for the real thing.</p></div>';
  h+='<section class="story"><span class="chip">Prologue</span><h3>Ashenford</h3><p class="tx">'+esc(PROLOGUE)+'</p></section>';
  WEEKS.forEach(function(W,w){
-  if(t>=w*7+1||w===0){
+  var firstDay=CHAPTER_DAYS[w][0].n;
+  if(t>=firstDay||w===0){
    h+='<section class="story"><span class="chip">Chapter '+(w+1)+(defeated(w)?" · boss defeated":"")+'</span><h3>'+esc(W.st.t)+'</h3><p class="tx">'+esc(W.st.p)+'</p><p class="note">Boss: '+esc(W.boss.n)+'. <a href="'+esc(bible("Nehemiah "+(w+1)))+'" target="_blank" rel="noopener">Read Nehemiah '+(w+1)+'</a></p></section>';
-  }else h+='<section class="story" style="opacity:.55"><span class="chip">Chapter '+(w+1)+'</span><h3>Locked</h3><p class="note">Unlocks on day '+(w*7+1)+'.</p></section>';
+  }else h+='<section class="story" style="opacity:.55"><span class="chip">Chapter '+(w+1)+'</span><h3>Locked</h3><p class="note">Unlocks on day '+firstDay+'.</p></section>';
  });
  return h;
 }
@@ -875,8 +889,7 @@ function viewPark(){
  return h+'</ul></div>';
 }
 function viewSet(){
- var h='<div class="card"><h2>Camp setup</h2><div class="row"><label for="st">Start date (a Monday)</label><input type="date" id="st" value="'+esc(S.start)+'" data-act="start"></div>'+
-  '<p class="note">The plan is built so Day 1 is a Monday. Other dates snap to the next Monday.</p>'+
+ var h='<div class="card"><h2>Camp setup</h2><div class="row"><label for="st">Start date</label><input type="date" id="st" value="'+esc(S.start)+'" data-act="start"></div>'+
   '<div class="row"><label for="rd">Rest day</label><select id="rd" data-act="rest">'+DOWF.map(function(x,i){return '<option value="'+i+'"'+(S.restWd===i?" selected":"")+'>'+x+'</option>';}).join("")+'</select></div>'+
   '<p class="note">Schools marked "rests on the rest day" skip it. Nothing else changes on that day.</p>'+
   '<label class="toggle"><input type="checkbox" id="fxk" data-act="fx"'+(S.fx!==false?" checked":"")+'> Animations and confetti (they also turn off if your device asks for reduced motion)</label></div>'+
@@ -1000,10 +1013,10 @@ document.addEventListener("click",function(e){
  else if(a==="padd"){var i=document.getElementById("pk"),t=i.value.trim();if(t){S.park.unshift({t:t,d:fmtDate(new Date())});save();render();}}
  else if(a==="pdel"){S.park.splice(+b.getAttribute("data-i"),1);save();render();}
  else if(a==="xout"){var x=document.getElementById("xp");x.value=JSON.stringify(S);x.focus();x.select();}
- else if(a==="xin"){try{var o=JSON.parse(document.getElementById("xp").value);if(!o||o.v!==2)throw 0;S=fixup(Object.assign(fresh(),o));save();render();toast("Progress loaded.");}catch(err){toast("That text isn't valid progress. Copy it again.");}}
+ else if(a==="xin"){try{var o=JSON.parse(document.getElementById("xp").value);if(!o||o.v!==2)throw 0;S=fixup(Object.assign(fresh(),o));buildDays();ui.day=null;save();render();toast("Progress loaded.");}catch(err){toast("That text isn't valid progress. Copy it again.");}}
  else if(a==="reset"){
   if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Tap again to erase all progress";}
-  else{S=fresh();save();render();toast("Reset.");}
+  else{S=fresh();buildDays();ui.day=null;save();render();toast("Reset.");}
  }
 });
 document.addEventListener("change",function(e){
@@ -1019,7 +1032,7 @@ document.addEventListener("change",function(e){
  else if(a==="sstart"){S.sch[+el.getAttribute("data-i")].starts=el.value;save();render(true);}
  else if(a==="sskip"){S.sch[+el.getAttribute("data-i")].skip=el.checked;save();render(true);}
  else if(a==="sdone"){S.sch[+el.getAttribute("data-i")].done=el.checked;save();render(true);}
- else if(a==="start"){var d=el.value?parse(el.value):new Date();S.start=iso(nextMonday(d));save();render();toast("Start set to "+fmtDate(parse(S.start))+".");}
+ else if(a==="start"){S.start=el.value||START_DATE;S.startChosen=true;buildDays();ui.day=null;save();render();toast("Start set to "+fmtDate(parse(S.start))+".");}
 });
 document.addEventListener("input",function(e){
  var el=e.target,a=el.getAttribute("data-act");if(!a)return;
