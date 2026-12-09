@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>90-Day Quest</title>
+<meta name="claude:search" content="A 90-day pixel role-playing game board for daily work, school, Bible study, kettlebell workouts and pastoral care. A hero levels up and equips gear, weekly boss battles are fought with finished quests, and each day has story dialogue, a camp encounter, a chest, a care ledger and a focus timer. It looks like a retro fantasy quest board with pixel art. Also called a gamified habit tracker or quest log.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Press+Start+2P&display=swap">
@@ -37,7 +38,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 56px}
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:56px}
 .wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2,h3{font-family:var(--pix);margin:0;font-weight:400;line-height:1.5;text-wrap:balance}
 h1{font-size:18px}h2{font-size:14px}h3{font-size:12px}
@@ -136,6 +137,9 @@ td input{width:70px}
 .cell{height:34px;border:2px solid var(--edge);background:var(--brick);color:var(--fg);font-weight:600;font-size:12px;cursor:pointer;padding:0}
 .cell.done{background:var(--brickdone);color:var(--brickink)}
 .cell.part{background:var(--shepbg);color:var(--shep)}
+.swatch{width:34px;height:34px;border:3px solid var(--edge);cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.cell.skip{background:var(--shepbg);color:var(--shep);border-style:dotted}
 .cell.miss{border-style:dashed;background:var(--surface);color:var(--muted)}
 .cell.tower{outline:3px solid var(--shep);outline-offset:-1px}
 .cell.sel{box-shadow:0 0 0 3px var(--fg)}
@@ -188,47 +192,47 @@ var MM=[90,60,25,25,25,20,10], PM=[15,90,20,10,10,30,5], WM=[30,30,25,25,25,25,1
 var ROUNDS_BASE=[
  [],
  [
-  {id:"care-plan",minutes:10,text:"Review the care requests entrusted to you. Arrange a time to call or visit the person whose need is most pressing."}
+  {id:"care-plan",minutes:10,text:"Triage your care list: write down everyone who needs contact this week (hospital, shut-in, grieving, absent for 3+ weeks, new guest). Choose 3 and put a day and time next to each in your calendar."}
  ],
  [
-  {id:"visit",minutes:30,text:"Use a care appointment for a visit or phone call. Ask what this week has been like, listen, and agree on one next step."},
-  {id:"care-action",minutes:10,text:"Carry out one promise from a recent conversation, such as arranging a meal, finding a ride, or confirming a return visit."}
+  {id:"visit",minutes:30,text:"Do one scheduled visit or call. Open with a short prayer, ask \u201cHow are you really doing?\u201d, listen without fixing, offer one concrete next step, and pray before you leave. Log it in the Ledger."},
+  {id:"care-action",minutes:10,text:"Close one open loop: send the resource you promised, arrange the meal or ride, or confirm the next visit. Put the follow-up date in the Ledger."}
  ],
  [
-  {id:"disciple",minutes:25,text:"Meet or call someone you are discipling. Read a short passage together, hear their questions, and agree on something to practice before you meet again."},
-  {id:"coach",minutes:15,text:"Check in with a ministry leader. Ask where their team is stretched and help resolve one obstacle they name."}
+  {id:"disciple",minutes:25,text:"Meet or call the person you are discipling. Ask what they read this week, what they struggled with, and what one thing they will practice. Agree on your next meeting before you hang up."},
+  {id:"coach",minutes:15,text:"Check in with one ministry leader or volunteer. Ask \u201cWhat is heavy, and what do you need from me?\u201d Remove one obstacle this week, or book the conversation that will."}
  ],
  [
-  {id:"service",minutes:15,text:"Walk through Sunday’s service with the person coordinating it. Confirm who owns each transition and fill one gap before rehearsal."},
-  {id:"review",minutes:10,text:"Prepare a brief update for your supervising pastor or leadership team: one ministry need addressed, one follow-up still open, and any decision you need from them."}
+  {id:"service",minutes:15,text:"Run Sunday\u2019s order with the service lead: who does what, transition cues, tech needs, and announcements. Fix one gap now and send the final order to the team."},
+  {id:"review",minutes:10,text:"Send your weekly report to your supervisor or leadership team (the Ledger can build it): contacts made, ministry needs addressed, what is still open, and any decision you need."}
  ],
  [],
  [
-  {id:"welcome",minutes:10,text:"Make time after the service for a newcomer or someone on the edges. Learn their name and ask whether they would like an introduction or follow-up."},
-  {id:"next-week",minutes:5,text:"Before leaving, schedule one follow-up you promised today and thank a volunteer for a specific way they served."}
+  {id:"welcome",minutes:10,text:"Greet one first-time guest or someone on the edges by name. Write their name down and plan a text or call within 48 hours."},
+  {id:"next-week",minutes:5,text:"Log every follow-up you promised today in the Ledger, and thank one volunteer by name for something specific you saw."}
  ]
 ];
 // When you are preaching this Sunday: message preparation, Tuesday through Saturday.
 var ROUNDS_SPEAK=[
  [],
- [{id:"sermon",minutes:15,text:"Open Sunday’s preaching text. Write the main point in one sentence and one question a listener might bring to it."}],
- [{id:"outline",minutes:30,text:"Outline the message: the main point, two or three movements, and the response you want people to leave with."}],
- [{id:"draft",minutes:30,text:"Write or refine the message. Add one illustration from real life and one clear invitation to respond."}],
- [{id:"polish",minutes:20,text:"Cut what doesn’t serve the main point. Prepare your notes, slides and Scripture reading, and send what the team needs."}],
+ [{id:"sermon",minutes:20,text:"Sermon text: read Sunday\u2019s passage three times in two translations. Write one sentence on what it says and one on what it asks of your listeners."}],
+ [{id:"outline",minutes:30,text:"Outline the message: the main point, the tension or problem, two or three movements, the gospel turn, and the response. Choose the one illustration that carries it."}],
+ [{id:"draft",minutes:30,text:"Draft or refine: write the first 90 seconds and the closing call word for word, and put one real-life example in every movement."}],
+ [{id:"polish",minutes:20,text:"Polish: cut anything that does not serve the main point, finalize notes and slides, and send the Scripture reading and slides to the tech team."}],
  [
-  {id:"teaching",minutes:10,text:"Test the message’s application against a situation your congregation actually faces. Revise one example so a listener can act on it this week."},
-  {id:"handoff",minutes:5,text:"Give the service lead your final Scripture reference, response cue, and any changes that affect the team."}
+  {id:"teaching",minutes:10,text:"Stress-test the application: picture a worker, a parent, and someone grieving. Rewrite one application so any of them could act on it Monday."},
+  {id:"handoff",minutes:5,text:"Send the service lead your final Scripture reference, response or prayer cue, and slide timing."}
  ],
  []
 ];
 // When someone else is preaching: support them and pray over the service.
 var ROUNDS_REST=[
  [],
- [{id:"support",minutes:10,text:"Read the text this Sunday’s speaker will preach. Write down one question or observation you could share with them."}],
+ [{id:"support",minutes:10,text:"Read the text this Sunday\u2019s speaker will preach. Write one question and one way you can help (prayer, slides, follow-up with listeners)."}],
  [],
  [],
  [],
- [{id:"encourage",minutes:5,text:"Send the speaker a note of encouragement and ask whether they need anything before Sunday."}],
+ [{id:"encourage",minutes:5,text:"Text or email the speaker one specific thing you appreciate, and ask whether they need anything before Sunday."}],
  []
 ];
 var SESSION=30;
@@ -236,7 +240,6 @@ var TINY={m:"Do 5 minutes of today's money task, or send 1 proposal.",p:"Pray fo
 var LV=[[0,"Apprentice"],[500,"Builder"],[1200,"Craftsman"],[2100,"Outreach Warrior"],[3200,"Closer"],[4500,"Faithful Steward"],[6000,"Master Builder"],[7600,"Shepherd-Entrepreneur"],[9200,"Kingdom Craftsman"],[10800,"Overcomer"]];
 var RANKS=[[0,"E"],[5,"D"],[12,"C"],[20,"B"],[30,"A"],[40,"S"]];
 var LINKS={
- whales:["Open Whales","https://www.skool.com/upwork-whales"],
  uwProposals:["Upwork: write proposals","https://www.upwork.com/resources/write-proposals-freelancer-advice"],
  uwNew:["Upwork: new freelancer tips","https://www.upwork.com/resources/new-freelancer-tips"],
  fiverr:["Fiverr: optimize your gig","https://blog.fiverr.com/post/how-to-optimize-your-gigs-to-maximize-your-sales"],
@@ -367,17 +370,17 @@ var DEVOTIONS=[
 
 /* ---------- week data: money quests Mon-Sat, shepherd theme, story chapter (my paraphrase of Nehemiah), boss, loot ---------- */
 var WEEKS=[
- {n:"Clear the deck",wl:"Profile",m:[
-  ["Join the Whales community, fill in its onboarding form to get your custom roadmap, then work through the Let Go tab (about 90 minutes).","","whales"],
+ {n:"Clear the deck",m:[
+  ["Kickoff (about 90 minutes): work through the Cleanse tab, then open Upwork and write down the three kinds of job you will apply for first.","","uwClients"],
   ["Message Faith Life for permission to show their site. Screenshot the old and new homepages. Start a Case study note: problem, what you built, result.","",""],
-  ["Watch the first Profile lesson in Whales. Write down 10 things to fix on your Upwork profile.","","whales"],
+  ["Watch Upwork's profile guide, then write down 10 things to fix on your Upwork profile.","ks7bYx5478k",""],
   ["Paste the new Upwork title and overview from motivefold-fiverr-upwork.md and save it.","ks7bYx5478k",""],
   ["Update skills, education and rate (the new rate in the file is a suggestion). Do your Friday review: write one win.","",""],
   ["Open the Ono Valley tab (your parking lot). Hide the free Skool groups you never open so they stop pulling you away.","",""]],
   sh:{th:"Prayer",ps:"Matthew 6:5-15",act:"Pray for 15 minutes before your shift. Write a list of 10 people to pray for.",q:"nHPwefWqlio"},
   st:{t:"The News",sec:"broken gate",p:"A traveler reaches you, far from Ashenford, with bad news from the city: the great wall lies in rubble and the people have stopped looking up. You hear it, sit down, and cannot eat. You pray until the lamp burns low, because tonight prayer is not the warm-up for the work. It is the work. At dawn you stand with a plan and one request: let this go well."},
   boss:{n:"The Rubble Golem",hue:25,weak:"Overwhelm. Weak to: one small stone a day."},item:{n:"Torch of the Night Watch",f:"Start with prayer, then build."}},
- {n:"Build proof",wl:"Profile",m:[
+ {n:"Build proof",m:[
   ["Build concept site #1: a nonprofit homepage. Screenshot it on a laptop and a phone. Label it 'Concept project'.","PmYIItYMMeA",""],
   ["Finish the Faith Life case study and add it to your Upwork portfolio, only if they said yes.","044MI9uH1c4","flux"],
   ["Build concept site #2: a small business before and after. One homepage is enough.","um38SnAbELc",""],
@@ -387,8 +390,8 @@ var WEEKS=[
   sh:{th:"Vision",ps:"Habakkuk 2:1-3",act:"Write your church's one-year vision in three sentences and share it with one leader.",q:"mkhsanVqt10"},
   st:{t:"Night Ride",sec:"fallen wall",p:"You reach Ashenford. Before you tell anyone your plan, you ride out alone in the dark with a few companions and walk the ruined wall, counting the damage by moonlight. Vision starts with an honest look. By morning you can say what you see in a few clear sentences, and the people lean in. Someone says it first: let us start rebuilding."},
   boss:{n:"The Doubt Wraith",hue:265,weak:"Fog and second-guessing. Weak to: one clear sentence about where you are going."},item:{n:"Surveyor's Cord",f:"See the whole job before you start."}},
- {n:"First volume",wl:"Proposals",m:[
-  ["Whales Proposals lessons. Build a proposal skeleton: a first line about THEIR site, one proof point, one question. Send 5 proposals.","hNYgyrmnBRE","uwProposals"],
+ {n:"First volume",m:[
+  ["Read Upwork's proposal advice. Build a proposal skeleton: a first line about THEIR site, one proof point, one question. Send 5 proposals.","hNYgyrmnBRE","uwProposals"],
   ["Record a 60-second screen review of one prospect's site with two fixes. Attach it to your best-fit proposal. Send 5 proposals.","JpLoQKvz_Eg",""],
   ["Send 4 proposals: WordPress, redesign, nonprofit, church.","",""],
   ["Send 4 proposals. Log each one in the Treasury tab.","",""],
@@ -397,9 +400,9 @@ var WEEKS=[
   sh:{th:"Sharing the load",ps:"Exodus 18:13-27",act:"Hand one task to someone else and let them own it.",q:"IOqF7__s9cA"},
   st:{t:"Every Family, One Gate",sec:"family sections",p:"You hand out the work: this family takes the gate, that family the stretch beside their own house. Great walls go up when each person repairs the piece in front of them. A few proud nobles will not bend their necks to the labor. You build around them and keep laying stone."},
   boss:{n:"The Proud Nobles",hue:45,weak:"Pride and doing it all alone. Weak to: asking for help and handing work off."},item:{n:"Mason's Trowel",f:"Many hands finish the wall."}},
- {n:"Tune it",wl:"Proposals",m:[
+ {n:"Tune it",m:[
   ["Rewrite your 2 weakest proposal openings using what you learned. Send 5 proposals.","",""],
-  ["Attend one Whales live call this week and ask about your best proposal. Send 5 proposals.","","whales"],
+  ["Compare your best proposal with your weakest and rewrite the weak one using the strong one's structure. Send 5 proposals.","",""],
   ["Send 4 proposals. Check Fiverr messages and answer within an hour.","",""],
   ["Send 4 proposals. Make Fiverr gig image #1 with a Faith Life mockup.","U0O23hkAswY",""],
   ["Send 4 proposals. Friday review: top 3 lessons from the month.","",""],
@@ -407,7 +410,7 @@ var WEEKS=[
   sh:{th:"Standing firm",ps:"Ephesians 6:10-18",act:"Name your biggest opposition, inside or outside, and write one verse you will answer it with.",q:"Nb7TN9KIySc"},
   st:{t:"Sword and Trowel",sec:"north wall",p:"The mockers arrive. Sanballat sneers at the whole project, and Tobiah laughs that a fox could knock the wall down. You pray, post a guard, and the builders work with a tool in one hand and a weapon within reach. Half build while half stand watch, and nobody stops. Season One ends here: the wall is up to half its height."},
   boss:{n:"Sanballat the Mocker",hue:350,weak:"Ridicule. Weak to: ignoring the noise and showing up anyway."},item:{n:"Sword and Trowel",f:"Build with a guard on watch."}},
- {n:"Go direct",wl:"Proposals",m:[
+ {n:"Go direct",m:[
   ["Make a list of 30 churches with outdated sites. Write 3 fixes for each of the first 10. Send 5 proposals.","88zWBJ8L4y8",""],
   ["Record 5 short audit videos (60 seconds each) for 5 churches from your list. Send 5 proposals.","",""],
   ["Send 3 audit videos to pastors or office admins by email or Facebook message. No hard pitch. Send 4 proposals.","1cPuCkkdpsw",""],
@@ -417,8 +420,8 @@ var WEEKS=[
   sh:{th:"Pastoral care",ps:"John 10:11-18",act:"Call or visit 2 people who haven't been in lately.",q:"wJ5gAIwjTuI"},
   st:{t:"The Cry of the Poor",sec:"granary",p:"Work stops. Families are in debt, fields are mortgaged, and some have even given up their children to pay it off. You are angry, and you are right to be. The wall means nothing if the people building it are being crushed. You call everyone together and make it right inside the city first."},
   boss:{n:"The Usurer",hue:140,weak:"Treating people as a means to an end. Weak to: fairness and care."},item:{n:"Ledger of Fairness",f:"People first, project second."}},
- {n:"Learn to close",wl:"Sales",m:[
-  ["Whales Sales lessons. Write your 5 discovery questions. Send 5 proposals.","SMTyZugdOQ0","whales"],
+ {n:"Learn to close",m:[
+  ["Watch the discovery-call video, then write your 5 discovery questions. Send 5 proposals.","SMTyZugdOQ0",""],
   ["Practice a mock sales call out loud and record yourself. Write a one-page price sheet from your three packages.","YMFAFkbE5pw",""],
   ["Answer every message and interview request within a few hours. Offer a short call to every interested lead. Send 4 proposals.","",""],
   ["Take any calls that are booked. Send a recap with a fixed price within 24 hours.","",""],
@@ -427,9 +430,9 @@ var WEEKS=[
   sh:{th:"Focus",ps:"Hebrews 12:1-3",act:"Write the 3 things you will say no to this month. Put new ideas in Ono Valley (the parking lot).",q:"hlqY1Wl8FqY"},
   st:{t:"The Lord of Ono",sec:"nearly finished wall",p:"The wall is almost done, so the enemy gets friendlier. Four times a message arrives: come meet us in the valley at Ono, just a friendly talk. Four times you send back the same answer: I am doing important work and cannot come down. The distractions got smarter, and so did you."},
   boss:{n:"The Lord of Ono",hue:90,weak:"Shiny objects. Weak to: 'I'm doing important work.' Write new ideas in Ono Valley."},item:{n:"Shield of No",f:"Protect the work you were called to."}},
- {n:"Price with confidence",wl:"Sales",m:[
+ {n:"Price with confidence",m:[
   ["Watch a value-based pricing video, then decide whether your prices stay or go up. Write 3 package options for your best lead. Send 5 proposals.","ivKnj9ffcmE",""],
-  ["Bring one real deal to the Whales live call and ask for feedback on your price.","","whales"],
+  ["Pick one real lead and write the price you would quote. Ask one person you trust whether it sounds fair, and adjust if needed.","",""],
   ["Send 3 proposals with fixed-price milestones.","",""],
   ["Follow up with every lead older than 3 days. Send 3 proposals.","",""],
   ["Friday review: what is your open pipeline worth in dollars?","",""],
@@ -437,18 +440,18 @@ var WEEKS=[
   sh:{th:"Faithful stewardship",ps:"1 Corinthians 4:1-2",act:"Look at how you spent your time and money this week and adjust one thing.",q:"VbnJtsF4SII"},
   st:{t:"The Watch on the Gates",sec:"city gates",p:"The wall is finished and the gates are hung, but a city is more than stone. You choose faithful people to guard the gates and set rules for when they open. Finishing and keeping are two different jobs, and the second one is quieter and longer."},
   boss:{n:"The Unwatched Gate",hue:200,weak:"Neglect. Weak to: simple routines and guardrails."},item:{n:"Gatekeeper's Key",f:"Guard what you have built."}},
- {n:"Close the first deals",wl:"Sales",m:[
+ {n:"Close the first deals",m:[
   ["Pick your 3 warmest leads. Send each one a clear next step: a short proposal or a deposit request.","1HuIfKDr54A",""],
   ["Write a simple agreement with 50% upfront. On Upwork, use fixed-price milestones.","pwpYXI7CYfE",""],
   ["Send 4 new proposals. Check Fiverr messages.","",""],
   ["Send 5 more audit videos to churches.","",""],
-  ["Friday review. No paid job yet? Change one lever (offer, price or first line) with help from Whales, not the whole business.","","whales"],
+  ["Friday review. No paid job yet? Change one lever (offer, price or first line) not the whole business.","",""],
   ["Season 2 boss prep: update the Treasury for weeks 5 to 8 and write what worked.","",""]],
   sh:{th:"The Word",ps:"Psalm 119:9-16",act:"Read one Psalm slowly before your shift. Memorize one verse.",q:"AutIC8HIdI0"},
   st:{t:"The Scroll in the Square",sec:"water gate square",p:"Everyone gathers in the open square. The scroll is read aloud from daybreak until midday, and the people listen, then weep. You tell them not to grieve, but to eat, share, and celebrate, because the joy of the Lord is their strength. The Word, read slowly, rebuilds what stone cannot. Season Two ends with the whole city standing in the light."},
   boss:{n:"The Dust-Dry Heart",hue:35,weak:"A dry, hurried heart. Weak to: slow, honest time in the Word."},item:{n:"The Open Scroll",f:"Let the Word do the rebuilding."}},
- {n:"Do great work",wl:"Delivery",m:[
-  ["Have a client? Write the scope checklist and send a kickoff message. No client yet? Send 5 proposals and 3 audit videos.","-1MrLFIaCi0","whales"],
+ {n:"Do great work",m:[
+  ["Have a client? Write the scope checklist and send a kickoff message. No client yet? Send 5 proposals and 3 audit videos.","-1MrLFIaCi0",""],
   ["Client: do one 90-minute focus block of the build, then send a short status video. No client: send 5 proposals.","",""],
   ["Reply to your client and send 3 proposals. Keep the pipeline full while you deliver.","",""],
   ["Client: finish one milestone. No client: record 3 audit videos.","",""],
@@ -457,7 +460,7 @@ var WEEKS=[
   sh:{th:"Honest confession",ps:"Psalm 51:1-12",act:"Tell one trusted friend or mentor something you have been carrying. Or write it out before God.",q:"ccK0AXsTNk8"},
   st:{t:"Ashes and Honesty",sec:"inner courts",p:"The people gather fasting, in rough cloth, and confess out loud what went wrong, by name and without excuses. It is the bravest hour in the story. Nothing rebuilds until what is broken is admitted, and the honesty is not the end of the work but the beginning of the good part."},
   boss:{n:"The Shame Shade",hue:290,weak:"Hiding. Weak to: telling the truth to someone safe."},item:{n:"Cloak of Honesty",f:"Say what is true, then move forward."}},
- {n:"Reviews and care plans",wl:"Delivery",m:[
+ {n:"Reviews and care plans",m:[
   ["Finish and hand off the site with a short video walkthrough. Ask for a review.","63c0sqLOMpw",""],
   ["Offer the monthly care plan to every finished client (suggested $75 to $150 a month).","8-yYToYINcg",""],
   ["Ask every happy client for a testimonial and add it to your gigs and profile. Send 3 proposals.","",""],
@@ -467,7 +470,7 @@ var WEEKS=[
   sh:{th:"Commitment",ps:"Joshua 24:14-15",act:"Write a 3-line personal commitment for the next 90 days. Sign it and show it to one person.",q:"0gmEKRHUX70"},
   st:{t:"The Oath",sec:"scribes' hall",p:"A promise is written down and sealed, with names beside it. Not a feeling and not a mood, but a signed commitment. Excitement fades by the second month, and the seal remains. You sign yours too, and hand it to someone who will ask how it is going."},
   boss:{n:"The Half-Hearted Oath",hue:15,weak:"Quitting when it gets boring. Weak to: writing it down and telling someone."},item:{n:"Signet of the Oath",f:"Keep your word when the mood passes."}},
- {n:"Add the media offer",wl:"Delivery",m:[
+ {n:"Add the media offer",m:[
   ["Pitch weekly sermon editing to each church client as the media add-on.","SAUyO2xAWkA","churchfront"],
   ["Make one sample edit: a short clip from one of your own sermons.","",""],
   ["Publish Fiverr Gig 3 (church sermon editing) only if Gigs 1 and 2 are live. Send 3 proposals.","",""],
@@ -477,8 +480,8 @@ var WEEKS=[
   sh:{th:"Community",ps:"Romans 12:9-13",act:"Walk your church's first-time visitor path (parking, greeter, kids' check-in) and list 3 fixes.",q:"vZHQAEo8SIY"},
   st:{t:"Who Will Live Inside?",sec:"empty streets",p:"A wall protects an empty city. Lots are cast: one family in ten must leave the comfort of the villages and move inside the walls. Some volunteer, and the people bless them. A calling often costs you your comfort. The ones who move in turn stone into home."},
   boss:{n:"The Empty Quarter",hue:60,weak:"Comfort and distance. Weak to: showing up for people."},item:{n:"The Tenth Stone",f:"Someone has to move in."}},
- {n:"Build systems",wl:"Scaling",m:[
-  ["Whales Scaling lessons. Save templates for proposals, audits and kickoff messages.","tEYF6VvgOic","whales"],
+ {n:"Build systems",m:[
+  ["Save templates for proposals, audits and kickoff messages.","tEYF6VvgOic",""],
   ["Ask every happy client for 2 referrals. Pastor friends count.","",""],
   ["Raise the price of your Basic and Standard packages for new clients. Send 3 proposals.","",""],
   ["Write your weekly routine as a checklist so you can keep it going without this plan.","",""],
@@ -487,7 +490,7 @@ var WEEKS=[
   sh:{th:"Rest and celebration",ps:"Mark 6:30-32",act:"Take one real 2-hour rest block with your phone off, and celebrate one win with someone.",q:"mUr1Wld99go"},
   st:{t:"The Day of Dedication",sec:"top of the wall",p:"Two great choirs climb the wall and walk in opposite directions, singing, until they meet at the house of God. The sound carries a long way. Celebration is not a distraction from the work. It is part of it, and a city that cannot rejoice will not stay rebuilt."},
   boss:{n:"The Weary King",hue:215,weak:"Exhaustion. Weak to: real rest and celebrating wins."},item:{n:"Horn of Celebration",f:"Rest and rejoice on purpose."}},
- {n:"Decide",wl:"Scaling",m:[
+ {n:"Decide",m:[
   ["Add up income for each month so far, and your monthly recurring income (care plans and retainers).","",""],
   ["Write your next 90-day plan: one offer, one channel, one number.","",""],
   ["Open Ono Valley (your parking lot) and mark each idea Yes or No. The default is No.","",""],
@@ -606,12 +609,13 @@ function drawGrid(ctx,rows,pal,x,y,sc){
 }
 /* ---------- state ---------- */
 var KEY="quest90.v2", OLD="quest90.v1";
-var START_DATE="2026-12-01";
+function startOfToday(){var b=new Date();return new Date(b.getFullYear(),b.getMonth(),b.getDate());}
 function pad(x){return (x<10?"0":"")+x;}
 function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function parse(s){var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2]);}
 function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
 function weekday(d){return (d.getDay()+6)%7;}
+function defaultStart(){return iso(startOfToday());}
 /* schedule rules by slot: mode off/daily/eo (every other day), par decides odd or even days, skip = rests on the rest day */
 var SCH_DEF=[
  {mode:"daily",skip:true,starts:"",done:false,par:0},
@@ -623,20 +627,20 @@ var SCH_DEF=[
 function fresh(){
  var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
  while(sc.length<5)sc.push("School "+(sc.length+1));
- return {v:2,start:START_DATE,currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
+ return {v:2,start:defaultStart(),saved:0,gaps:[],care:[],hero:{name:"",hair:0,skin:1},currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
 }
 function fixup(o){
  if(typeof o.currentBook!=="string")o.currentBook="";
- if(typeof o.start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(o.start)||iso(parse(o.start))!==o.start)o.start=START_DATE;
+ if(typeof o.start!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(o.start)||iso(parse(o.start))!==o.start)o.start=defaultStart();
  if(!o.sch||!o.sch.length)o.sch=SCH_DEF.map(function(x){return Object.assign({},x);});
  for(var i=0;i<5;i++)o.sch[i]=Object.assign({},SCH_DEF[i],o.sch[i]||{});
  if(o.restWd===undefined)o.restWd=0;
  o.equip=o.equip||{};o.speak=o.speak||{};o.choice=o.choice||{};o.talk=o.talk||{};o.weeks=o.weeks||{};o.days=o.days||{};
  Object.values(o.days).forEach(function(day){if(day&&day.devotion===true)day.devotion=2;});
- // Move the old December 7 start forward if the run is still unplayed.
- if(o.start==="2026-12-07"&&!o.startChosen&&
-   !Object.values(o.days).some(function(d){return d&&(anyAct(d)||d.f);})&&
-   !Object.values(o.weeks).some(function(w){return w&&w.b;}))o.start=START_DATE;
+ o.gaps=Array.isArray(o.gaps)?o.gaps.filter(function(g){return typeof g==="number"&&g>=1&&g<=90;}).sort(function(x,y){return x-y;}):[];
+ o.care=Array.isArray(o.care)?o.care:[];
+ o.hero=Object.assign({name:"",hair:0,skin:1},o.hero||{});
+ if(typeof o.saved!=="number")o.saved=0;
  if(window.QUEST_FIX)window.QUEST_FIX(o);
  return o;
 }
@@ -654,7 +658,9 @@ function load(){
  return fixup(base);
 }
 var S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var bootSaved=S.saved||0; // when this device last saved, before this visit's taps
+var syncHook=null;
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(syncHook)syncHook();}
 
 /* ---------- days ---------- */
 var DAYS=[],CHAPTER_DAYS=[];
@@ -671,9 +677,9 @@ function buildDays(){
    "Rest and reflect (15 min): thank God for 3 things. Read "+sh.ps+".",
    "Weekly deep Bible study on Nehemiah "+(w+1)+" (about 90 min). Follow the steps in the study card below. It counts as your Shepherd quest today.",
    "On your shift: "+sh.act,
-   "Pray by name for 5 people from your list (10 min).",
-   "Check in with 2 people by call or text (10 min).",
-   "Say Sunday's message out loud once (30 min).",
+   "Pray by name for the 5 people in your Ledger with the nearest follow-ups (10 min). Add anyone who comes to mind.",
+   "Send two encouragement messages (10 min): one to someone carrying something heavy, one to a volunteer who served quietly. Be specific about what you saw.",
+   "Rehearse the message out loud once with a timer (30 min). Note where you rush or ramble and fix it.",
    "Serve fully. After the service, write one lesson learned (5 min)."][wd];
   var d={n:n,w:w,wd:wd,season:w<4?0:w<8?1:2,m:m,my:my,ml:ml,sv:SCHOOL_V[w%4],p:p,ps:sh.ps,
     wk:wk,wt:wt,wtext:wtext,phase:phase,fri:wd===4,final:w===12&&wd===5,sat:wd===5,tower:wd===5&&(w===3||w===7||w===12),
@@ -686,7 +692,9 @@ function buildDays(){
  for(var ci=0;ci<first.wd&&ci<2;ci++)first.carry.push({t:WEEKS[0].m[ci][0],ml:WEEKS[0].m[ci][2]});
 }
 buildDays();
-function dayDate(n){return addDays(parse(S.start),n-1);}
+function gapsBefore(n){var c=0;S.gaps.forEach(function(g){if(g<=n)c++;});return c;}
+/* A paused week inserts 7 days before a day number, so every weekday, chapter, boss and speaking flag stays lined up. */
+function dayDate(n){return addDays(parse(S.start),n-1+7*gapsBefore(n));}
 /* ---------- preaching rotation: the switch is stored by the real Sunday date, so it survives a start-date change ---------- */
 function sundayOf(d){return iso(addDays(dayDate(d.n),6-d.wd));}
 function isSpeaking(d){return !!S.speak[sundayOf(d)];}
@@ -721,6 +729,149 @@ function speakCard(d){
  var sun=sundayOf(d),on=!!S.speak[sun];
  return '<div class="card"><label class="toggle"><input type="checkbox" data-act="speak" data-sun="'+sun+'"'+(on?" checked":"")+'> I am speaking this Sunday ('+esc(fmtDate(parse(sun)))+')</label><p class="note">'+(on?'Message prep is on: sermon work Tuesday to Saturday, rehearsal on Saturday, and a review after you preach.':'Message prep is off: support and prayer tasks for the speaker take its place.')+' Mark your whole rotation ahead in Settings.</p></div>';
 }
+/* ---------- interactive extras: encounter, chest, hero look ---------- */
+var HAIR=["#4a3322","#1f1a17","#b5532c","#d9b14a","#9aa3b2","#7a3b8f"];
+var SKIN=["#f3d2b1","#e8bf94","#d29b6f","#a8714a","#7a4a2c","#5a3822"];
+function heroLook(){return {h:HAIR[S.hero.hair]||HAIR[0],s:SKIN[S.hero.skin]||SKIN[1]};}
+var ENCOUNTERS=[
+ {t:"The Boy at the Wall",s:"A boy from the lower quarter asks whether the wall will really be finished. His mother stands behind him with her arms folded.",c:[
+  {t:"Kneel and promise one more stone today.",o:"He nods like a magistrate. You lay the stone before sunset.",x:10},
+  {t:"Say you will do your best and let the work speak.",o:"He shrugs, but he watches you work all afternoon.",x:6}]},
+ {t:"The Cheap Stone",s:"A merchant offers cut stone at half price. He will not say where it came from.",c:[
+  {t:"Ask where it came from before you decide.",o:"He leaves in a hurry. Later you learn it was taken from the old temple. You are glad you asked.",x:10},
+  {t:"Buy only what you can verify and leave the rest.",o:"A smaller load and a cleaner conscience.",x:8}]},
+ {t:"Two Foremen",s:"Two foremen are arguing over who finished the north section, and the crew has stopped working to listen.",c:[
+  {t:"Hear each privately, then decide in front of everyone.",o:"The crew sees fairness at work and goes back to the stones.",x:10},
+  {t:"Split the credit and move on.",o:"It works for today. The quiet resentment will need attention later.",x:6}]},
+ {t:"Noise from the Hills",s:"A scout reports that the mockers on the hills are laughing at the work again.",c:[
+  {t:"Post an extra guard and keep building.",o:"The noise stays on the hills. The wall rises.",x:8},
+  {t:"Invite them to come and see it for themselves.",o:"They do not come. The scout is glad you asked.",x:8}]},
+ {t:"The Old Mason",s:"An elderly mason offers to teach you how to set a corner stone, though your hands are already blistered.",c:[
+  {t:"Take the lesson now.",o:"It costs you an hour and saves you a week.",x:10},
+  {t:"Thank him and ask for the lesson tomorrow.",o:"He smiles. Tomorrow comes, and so does he.",x:6}]},
+ {t:"The Basket at the Door",s:"Someone has left a basket of bread at your door with no note.",c:[
+  {t:"Share it with the crew at midday.",o:"Twelve people eat, and nobody asks whose it was.",x:9},
+  {t:"Keep it for tonight. You have a long evening.",o:"You are grateful. Next time you will pass one along.",x:5}]},
+ {t:"A Letter from a Friend",s:"A letter arrives from an old friend: come and talk when you have a moment.",c:[
+  {t:"Write back tonight and set a time.",o:"A friendship kept alive costs five minutes.",x:8},
+  {t:"Answer when the day's work is truly done.",o:"Honest, if delayed. The letter waits for you.",x:6}]},
+ {t:"The East Gate",s:"A family is moving in at the east gate. They have no cart, only what they can carry.",c:[
+  {t:"Carry a load with them.",o:"The walk is short, and you learn all their names.",x:10},
+  {t:"Point them to the family hall and return to work.",o:"They are cared for, though you wish you had walked with them.",x:6}]},
+ {t:"Low Lamp Oil",s:"The lamp oil is low. The evening shift will work in dim light or stop early.",c:[
+  {t:"Stop early and rest the crew.",o:"Tired people build crooked walls. You rest.",x:8},
+  {t:"Work one more hour by what light there is.",o:"The corners come out rough. You will fix them tomorrow.",x:6}]},
+ {t:"A Whisper in the Market",s:"You overhear someone saying you are only doing this to be seen.",c:[
+  {t:"Let it go and keep working quietly.",o:"The work answers louder than you could.",x:8},
+  {t:"Ask them to walk the wall with you and say what they see.",o:"They go quiet. By evening they are carrying a stone.",x:10}]}
+];
+var CHEST_LINES=["A handful of coins and a folded note that says: well begun.","A small lamp, freshly filled. Someone thought of you.","A loaf still warm from the oven, and a note: keep going.","A coil of good rope and a small drawing of the finished wall.","Three silver pieces and a ribbon from the crew.","A jar of honey and a note: rest tonight.","A tiny carved stone with your initial on it.","A pouch of seeds. Something here will outlast the wall."];
+function encFor(n){return ENCOUNTERS[(n-1)%ENCOUNTERS.length];}
+function encounterCard(d,st){
+ var e=encFor(d.n),h='<section class="story"><span class="chip">Camp encounter</span><h3>'+esc(e.t)+'</h3><p class="tx">'+esc(e.s)+'</p>';
+ if(st.enc&&e.c[st.enc-1]){var c=e.c[st.enc-1];h+='<p><b>You chose:</b> '+esc(c.t)+'</p><p class="tx">'+esc(c.o)+'</p><p class="note">+'+(st.encXp||0)+' XP</p>';}
+ else h+='<div class="qbtns" style="flex-direction:column;align-items:stretch">'+e.c.map(function(c,i){return '<button class="btn" data-act="enc" data-n="'+d.n+'" data-i="'+i+'">'+esc(c.t)+'</button>';}).join("")+'</div><p class="note">Pick one. It is worth a few XP either way.</p>';
+ return h+'</section>';
+}
+function chestCard(d,st){
+ var h='<section class="card"><h3>Day chest</h3>';
+ if(st.chest)h+='<p class="tx">'+esc(CHEST_LINES[(d.n*3)%CHEST_LINES.length])+'</p><p class="note">+'+st.chest+' XP</p>';
+ else if(dayDone(d))h+='<p>Today\'s required quests are done. Open the chest.</p><button class="btn pri" data-act="chest" data-n="'+d.n+'">Open today\'s chest</button>';
+ else h+='<p class="note">Finish today\'s required quests (Money, School and Shepherd) to unlock the chest.</p>';
+ return h+'</section>';
+}
+function heroCustomizeCard(){
+ var h='<div class="card"><h3>Your look</h3><label for="heroName">Hero name</label><input type="text" id="heroName" data-act="heroName" maxlength="24" value="'+esc(S.hero.name)+'" placeholder="Name your hero"><p class="tiny">Hair</p><div class="row">';
+ HAIR.forEach(function(c,i){h+='<button class="swatch" data-act="hair" data-i="'+i+'" aria-pressed="'+(S.hero.hair===i)+'" aria-label="Hair color '+(i+1)+'" style="background:'+c+'"></button>';});
+ h+='</div><p class="tiny">Skin</p><div class="row">';
+ SKIN.forEach(function(c,i){h+='<button class="swatch" data-act="skin" data-i="'+i+'" aria-pressed="'+(S.hero.skin===i)+'" aria-label="Skin tone '+(i+1)+'" style="background:'+c+'"></button>';});
+ return h+'</div></div>';
+}
+function careXP(){var by={};S.care.forEach(function(c){by[c.date]=(by[c.date]||0)+1;});var t=0;Object.keys(by).forEach(function(k){t+=Math.min(by[k],4)*3;});return t;}
+/* ---------- Shepherd's Ledger: care log, follow-ups, weekly report, toolkit ---------- */
+var KINDS=["Visit","Phone call","Text or email","Hospital","Prayer","Counseling","First-time guest","Other"];
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function addCare(name,kind,note,due){
+ S.care.push({id:newId(),name:String(name).trim().slice(0,60),kind:KINDS.indexOf(kind)>=0?kind:"Other",note:String(note||"").trim().slice(0,300),date:iso(startOfToday()),due:due||"",done:false});
+}
+function kindOptions(id,sel){return '<select id="'+id+'" aria-label="Type of contact">'+KINDS.map(function(k){return '<option'+(k===sel?' selected':'')+'>'+k+'</option>';}).join("")+'</select>';}
+function quickLogHtml(){
+ return '<div class="row" style="margin-top:6px"><input type="text" id="ql-name" maxlength="60" placeholder="Who did you contact? A first name is enough" aria-label="Who did you contact" style="flex:1 1 200px">'+kindOptions("ql-kind","Visit")+'<button class="btn" data-act="qlog">Log contact</button></div>'+
+  '<p class="note">Each logged contact earns 3 XP (up to 4 a day) and goes into your Ledger and weekly report. Keep notes brief and leave out medical details.</p>';
+}
+function weekRange(){var t=startOfToday(),mon=addDays(t,-weekday(t));return {mon:mon,sun:addDays(mon,6),monIso:iso(mon),sunIso:iso(addDays(mon,6))};}
+function careThisWeek(){var r=weekRange();return S.care.filter(function(c){return c.date>=r.monIso&&c.date<=r.sunIso;});}
+function reportText(){
+ var r=weekRange(),todayIso=iso(startOfToday()),list=careThisWeek(),by={},open=S.care.filter(function(c){return !c.done&&c.due;}),overdue=open.filter(function(c){return c.due<todayIso;}),closed=S.care.filter(function(c){return c.done&&c.date>=r.monIso&&c.date<=r.sunIso;});
+ list.forEach(function(c){by[c.kind]=(by[c.kind]||0)+1;});
+ var parts=Object.keys(by).map(function(k){return by[k]+" "+k.toLowerCase();});
+ var t="Pastoral report: "+fmtDate(r.mon)+" to "+fmtDate(r.sun)+"\n\n";
+ t+="Contacts this week: "+list.length+(parts.length?" ("+parts.join(", ")+")":"")+"\n";
+ if(S.reportNames&&list.length)t+="People: "+list.map(function(c){return c.name;}).join(", ")+"\n";
+ t+="Follow-ups completed: "+closed.length+"\nFollow-ups still open: "+open.length+(overdue.length?" ("+overdue.length+" overdue)":"")+"\n";
+ var done=0,total=0,prep=[];
+ DAYS.forEach(function(d){var ds_=iso(dayDate(d.n));if(ds_<r.monIso||ds_>r.sunIso)return;var ck=(S.days[d.n]||{}).pastoral||{};dutiesFor(d).forEach(function(x){total++;if(ck[x.id]){done++;if(["sermon","outline","draft","polish","teaching","handoff"].indexOf(x.id)>=0)prep.push(x.id);}});});
+ t+="Pastoral duties checked off: "+done+" of "+total+"\n";
+ var sun=iso(r.sun);t+=S.speak[sun]?"Preaching "+fmtDate(r.sun)+". Message prep done: "+(prep.length?prep.join(", "):"none yet")+"\n":"Not preaching "+fmtDate(r.sun)+"; supporting the speaker.\n";
+ t+="\nOne win this week: \nWhat I need or a decision for leadership: \n";
+ return t;
+}
+function copyReport(){
+ var t=reportText(),ta=document.getElementById("reportText");
+ var fallback=function(){if(ta){ta.focus();ta.select();}toast("Select the report and copy it.");};
+ try{navigator.clipboard.writeText(t).then(function(){toast("Report copied.");},fallback);}catch(e){fallback();}
+}
+var TOOLKIT=[
+ ["Home or office visit (15 to 30 min)",["Confirm the time the day before. Arrive on time and silence your phone.","Open warmly and briefly. Ask: \"How are you really doing?\"","Listen about 70% of the time. Reflect back what you heard before you offer anything.","Offer one concrete next step you can actually do, such as a meal, a ride, a call, or a resource.","Read a short passage only if they welcome it. Psalm 23 or Psalm 121 are common choices.","Pray with them about what they told you, using their words.","Log it in the Ledger and set a follow-up date before you leave the driveway."]],
+ ["Hospital visit (10 to 15 min)",["Follow the hospital's and your church's visiting policies. Ask the family before you go.","Keep it short. Wash your hands, silence your phone, and sit at eye level if you can.","Say less than you want to. Listen, and let silence be fine.","Do not discuss medical details with others, and keep your notes free of them.","Offer a brief prayer. If the person is asleep, leave a short note and tell the nurse you came.","Follow up within 48 hours with a call or text."]],
+ ["First-time guest follow-up (within 48 hours)",["Text: \"Hi [Name], this is [your name] from [church]. I'm glad you joined us on Sunday. How was your first visit? If there is anything I can pray about or help with this week, tell me. I'd love to see you again.\"","If they reply, ask one question about them and one about what they were looking for.","No reply after a week: one more short, warm message, then leave the door open.","Log the contact and put a second follow-up date in the Ledger."]],
+ ["Prayer request follow-up",["Within a week, message: \"Hi [Name], I've been praying for [specific request]. How are things this week?\"","Ask whether anything has changed and whether they would like you to keep praying for the same thing.","If it's heavy or ongoing, offer a time to talk and set a follow-up date."]],
+ ["A hard conversation",["Before: write the goal in one sentence, name what you want to preserve (the relationship, the ministry, someone's dignity), and pray.","Open with appreciation that is true. State the concern in two sentences with one specific example.","Ask for their view and listen without defending yourself.","Agree on one next step and a date to check in.","Close in prayer if appropriate. Afterward write down the date and what you agreed.","If anything involves safety, abuse, or legal duties, follow your church's policy and the law, and bring in your supervisor or leadership right away."]],
+ ["Preaching week (when you are speaking)",["Tuesday: read the text three times and write the main point in one sentence.","Wednesday: outline the message with two or three movements and one response.","Thursday: draft or refine, with one real-life example per movement.","Friday: cut, finalize notes and slides, and send what the team needs.","Saturday: rehearse out loud with a timer, test one application against a real situation, and hand off the final details.","Sunday: preach, then write what landed, what didn't, and one change for next time."]],
+ ["What to report to your leadership each week",["How many people you contacted, and the kinds of contact.","What ministry needs you addressed and what is still open.","Message prep or support for the speaker.","One win, and one thing you need from them."]]
+];
+function viewLedger(){
+ var todayIso=iso(startOfToday()),open=S.care.filter(function(c){return !c.done&&c.due;}).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0;});
+ var recent=S.care.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;}).slice(0,15);
+ var h='<div class="card"><h2>Shepherd\'s Ledger</h2><p>A simple record of who you cared for and what is still owed. Names stay in your own saved data.</p>'+
+  '<div class="two"><label>Name<br><input type="text" id="cg-name" maxlength="60" placeholder="First name or initials"></label><label>Type<br>'+kindOptions("cg-kind","Visit")+'</label>'+
+  '<label>Note (keep it brief)<br><input type="text" id="cg-note" maxlength="300" placeholder="What you talked about or promised"></label><label>Follow up on<br><input type="date" id="cg-due"></label></div>'+
+  '<div class="row"><button class="btn pri" data-act="careAdd">Add to the Ledger</button></div>'+
+  '<p class="note">Leave out medical details and anything you would not want read aloud. Follow your church\'s confidentiality policy.</p></div>';
+ h+='<div class="card"><h3>Open follow-ups ('+open.length+')</h3>';
+ if(!open.length)h+='<p class="note">Nothing open. Add a follow-up date when you log someone and it will appear here.</p>';
+ else{h+='<ul class="pl">';open.forEach(function(c){var tag=c.due<todayIso?'Overdue':c.due===todayIso?'Today':'Due '+fmtDate(parse(c.due));
+  h+='<li><span><b>'+esc(c.name)+'</b> · '+esc(c.kind)+' · <span class="'+(c.due<todayIso?'badge':'note')+'">'+esc(tag)+'</span>'+(c.note?'<br><span class="note">'+esc(c.note)+'</span>':'')+'</span><span class="row"><button class="btn" data-act="careDone" data-id="'+esc(c.id)+'">Done</button><button class="btn ghost danger" data-act="careDel" data-id="'+esc(c.id)+'">Delete</button></span></li>';});h+='</ul>';}
+ h+='</div><div class="card"><h3>Recent contacts</h3>';
+ if(!recent.length)h+='<p class="note">No contacts logged yet.</p>';
+ else{h+='<ul class="pl">';recent.forEach(function(c){h+='<li><span><b>'+esc(c.name)+'</b> · '+esc(c.kind)+' · <span class="note">'+esc(fmtDate(parse(c.date)))+(c.done?' · followed up':'')+'</span>'+(c.note?'<br><span class="note">'+esc(c.note)+'</span>':'')+'</span><button class="btn ghost danger" data-act="careDel" data-id="'+esc(c.id)+'">Delete</button></li>';});h+='</ul>';}
+ h+='</div><div class="card"><h3>Weekly report</h3><p class="note">Built from this week\'s contacts, follow-ups and duties. Edit it before you send it.</p>'+
+  '<label class="toggle"><input type="checkbox" data-act="reportNames"'+(S.reportNames?' checked':'')+'> Include names in the report</label>'+
+  '<textarea id="reportText" aria-label="Weekly report" readonly style="min-height:200px">'+esc(reportText())+'</textarea><div class="row"><button class="btn pri" data-act="copyReport">Copy the report</button></div></div>';
+ h+='<div class="card"><h3>Pastor\'s toolkit</h3><p class="note">General guidance. Adapt it to your church\'s policies and to the person in front of you.</p>';
+ TOOLKIT.forEach(function(tk,i){h+='<details id="tk-'+i+'"'+(ui.open["tk-"+i]?' open':'')+'><summary><b>'+esc(tk[0])+'</b></summary><ol>'+tk[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></details>';});
+ return h+'</div>';
+}
+function datesBanner(d){
+ var t=todayIdx(),h="",rest=restWeekNow(),st=ds(d.n);
+ if(rest)h+='<div class="card"><h3>Rest week</h3><p>The plan is paused. Day '+rest.day+' starts on '+esc(fmtDate(rest.until))+'. Nothing is due until then.</p><p class="note">To undo a pause, open Settings and look under Dates.</p></div>';
+ else if(t>=3&&t<=90&&activeDays(t)<t-2&&!(S.behindDismissed&&t<S.behindDismissed+7))
+  h+='<div class="card"><h3>Running behind?</h3><p>By the calendar today is Day '+t+', and you have worked on '+activeDays(t)+' of those days. Pick what fits.</p>'+
+   '<div class="qbtns"><button class="btn pri" data-act="startToday" data-mode="keep">Start from today, keep my entries</button><button class="btn" data-act="startToday" data-mode="fresh">Fresh start from today</button><button class="btn" data-act="shift" data-d="7">Move all dates 1 week later</button><button class="btn ghost" data-act="behindDismiss">Keep the dates as they are</button></div>'+
+   '<p class="note">Keep: your ticks stay with their day numbers, and the weekday tasks line up with the new calendar. Fresh start: ticks, XP and loot reset, but your notes, care log, hero and settings stay. Moving dates a week later keeps every weekday lined up.</p></div>';
+ h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="skip" data-n="'+d.n+'"'+(st.skip?" checked":"")+'> Take this day off (sick, travel, family). Nothing is required and your streak stays safe.</label></div>';
+ return h;
+}
+function datesCard(){
+ var h='<div class="card"><h3>Dates</h3><p>Day 1 is <b>'+esc(fmtDate(dayDate(1)))+'</b> and Day 90 is <b>'+esc(fmtDate(dayDate(90)))+'</b>.</p>'+
+  '<div class="qbtns"><button class="btn" data-act="startToday" data-mode="keep">Start from today, keep my entries</button><button class="btn" data-act="startToday" data-mode="fresh">Fresh start from today</button></div>'+
+  '<p class="note">Keep: ticks stay with their day numbers, and weekday tasks follow the new calendar. Fresh start: ticks, XP and loot reset, but notes, care log, hero and settings stay.</p>'+
+  '<div class="qbtns"><button class="btn" data-act="shift" data-d="-7">Move all dates 1 week earlier</button><button class="btn" data-act="shift" data-d="7">Move all dates 1 week later</button></div>'+
+  '<h3>Pause the plan</h3><p class="note">A pause moves this day and every later day 7 days forward. Weekdays, chapters, bosses and your preaching Sundays stay lined up.</p>'+
+  '<div class="row"><label for="pauseDay">Pause starting with Day</label><input type="number" id="pauseDay" min="1" max="90" value="'+Math.max(1,Math.min(90,curDay()))+'"><button class="btn" data-act="pause">Pause for a week</button></div>';
+ if(S.gaps.length){h+='<ul class="pl">';S.gaps.forEach(function(g,i){h+='<li><span>Paused for a week before Day '+g+' (resumes '+esc(fmtDate(dayDate(g)))+')</span><button class="btn ghost danger" data-act="unpause" data-i="'+i+'">Remove</button></li>';});h+='</ul>';}
+ return h+'</div>';
+}
 function speakSettings(){
  var h='<div class="card"><h3>Preaching Sundays</h3><p class="note">Tick the Sundays you are speaking. That week\'s Shepherd tasks change to match.</p>';
  for(var w=0;w<13;w++){
@@ -749,9 +900,9 @@ function schoolVal(d,st){
  if(!sc.length)return touches(st)>0?1:0;
  return c===0?0:c===sc.length?2:1;
 }
-function req(d){var r=["m","p"];if(sched(d.n).length)r.push("s");return r;}
+function req(d){if(isSkip(d))return [];var r=["m","p"];if(sched(d.n).length)r.push("s");return r;}
 function val(d,st,k){return k==="s"?schoolVal(d,st):(st[k]||0);}
-function anyAct(st){return !!(st&&(st.m||st.p||st.k||st.devotion||st.bookRead||touches(st)));}
+function anyAct(st){return !!(st&&(st.m||st.p||st.k||st.devotion||st.bookRead||st.focus||touches(st)));}
 function buff(w){return S.choice[w]||"";}
 function dayCore(d){
  var st=S.days[d.n];if(!st)return 0;var x=0,bf=buff(d.w),mv=st.m===2?20:st.m===1?10:0;
@@ -760,28 +911,59 @@ function dayCore(d){
  var sc=sched(d.n),c=touches(st),all=st.t&&sc.length>0&&sc.every(function(i){return st.t[i];});
  x+=c*(15+(bf==="scroll"?3:0))+(all?10:0);
  if(d.wk)x+=st.k===2?30:st.k===1?15:0;else x+=st.k?10:0;
- var r=req(d);if(r.every(function(k){return val(d,st,k)>0;}))x+=15;
+ x+=Math.min(st.focus||0,4)*10; // Focus Strikes: bonus damage, never part of the boss maximum
+ var r=req(d);if(r.length&&r.every(function(k){return val(d,st,k)>0;}))x+=15;
  if(st.f)x+=d.final?100:d.fri?25:0;
  return x;
 }
-function dayMax(d){var s=sched(d.n).length;return 20+s*15+(s?10:0)+20+(d.wk?30:10)+15+(d.final?100:d.fri?25:0);}
+function dayMax(d){if(isSkip(d))return 0;var s=sched(d.n).length;return 20+s*15+(s?10:0)+20+(d.wk?30:10)+15+(d.final?100:d.fri?25:0);}
 function weekMax(w){var t=40;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayMax(d);});return t;}
 function bossHP(w){return Math.round(0.6*weekMax(w)*(buff(w)==="shield"?0.9:1));}
 function weekDmg(w){var t=(S.weeks[w]&&S.weeks[w].b)?(40+(buff(w)==="scroll"?10:0)):0;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayCore(d);});return t;}
 function defeated(w){return weekDmg(w)>=bossHP(w);}
 function bossBonus(w){return defeated(w)?((w===3||w===7||w===12)?100:50):0;}
-function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);var rank=(S.days[d.n]||{}).devotion;t+=rank===2?20:rank===1?10:0;});for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
+function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);var rank=(S.days[d.n]||{}).devotion;t+=rank===2?20:rank===1?10:0;var sd=S.days[d.n]||{};t+=(sd.chest||0)+(sd.encXp||0);});t+=careXP();for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
 function level(xp){var i=0;for(var j=0;j<LV.length;j++)if(xp>=LV[j][0])i=j;var nx=LV[i+1];return {i:i,name:LV[i][1],from:LV[i][0],to:nx?nx[0]:null};}
 function workouts(){var c=0;DAYS.forEach(function(d){var st=S.days[d.n];if(d.wk&&st&&st.k)c++;});return c;}
 function rankOf(c){var r=0;for(var i=0;i<RANKS.length;i++)if(c>=RANKS[i][0])r=i;return {i:r,l:RANKS[r][1],from:RANKS[r][0],to:RANKS[r+1]?RANKS[r+1][0]:null};}
 function deepCount(){var c=0;for(var w=0;w<13;w++)if(S.weeks[w]&&S.weeks[w].b)c++;return c;}
 function fullSchoolDays(){var c=0;DAYS.forEach(function(d){var st=S.days[d.n];if(st&&sched(d.n).length&&schoolVal(d,st)===2)c++;});return c;}
-function todayIdx(){var a=parse(S.start),b=new Date();b=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.round((b-a)/864e5)+1;}
+function todayIdx(){
+ var b=startOfToday(),a=parse(S.start),diff=Math.round((b-a)/864e5),n,last=0;
+ if(diff<0)return diff+1;
+ for(n=1;n<=90;n++){if(dayDate(n)<=b)last=n;else break;}
+ if(last===90)return 90+Math.round((b-dayDate(90))/864e5);
+ return last;
+}
+function restWeekNow(){
+ var b=startOfToday(),seen={},i;
+ for(i=0;i<S.gaps.length;i++){
+  var g=S.gaps[i];if(seen[g])continue;seen[g]=1;
+  var m=S.gaps.filter(function(x){return x===g;}).length,end=dayDate(g),begin=addDays(end,-7*m);
+  if(b>=begin&&b<end)return {until:end,day:g};
+ }
+ return null;
+}
+function isSkip(d){var st=S.days[d.n];return !!(st&&st.skip);}
+function dayDone(d){var st=S.days[d.n]||{};return !isSkip(d)&&req(d).every(function(k){return val(d,st,k)>0;});}
+function activeDays(upto){var c=0;for(var n=1;n<=Math.min(90,upto);n++){if(anyAct(S.days[n]))c++;}return c;}
+function freshStart(){
+ var keep={};
+ Object.keys(S.days).forEach(function(k){var d=S.days[k];if(d&&d.studyNotes)keep[k]={m:0,p:0,k:0,t:[0,0,0,0,0],f:0,studyNotes:d.studyNotes};});
+ S.days=keep;S.weeks={};S.talk={};S.choice={};
+}
+function startFromToday(mode){
+ S.start=defaultStart();S.startChosen=true;S.gaps=[];
+ if(mode==="fresh")freshStart();
+ buildDays();ui.day=null;save();render();
+ toast(mode==="fresh"?"Fresh start from today. Your notes and care log were kept.":"Day 1 is now today. Your entries stayed with their day numbers.");
+}
 function streak(){
  var t=Math.min(todayIdx(),90),c=0,lastMiss=-99,i;
  if(t<1)return 0;
  for(i=t;i>=1;i--){
   if(anyAct(S.days[i])){c++;continue;}
+  if(S.days[i]&&S.days[i].skip)continue;
   if(i===t)continue;
   if(lastMiss===-99||lastMiss-i>=7){lastMiss=i;continue;}
   break;
@@ -804,8 +986,8 @@ function itemById(id){for(var i=0;i<ITEMS.length;i++)if(ITEMS[i].id===id)return 
 function activeEquip(own){var e={};SLOTS.forEach(function(s){var id=S.equip[s[0]],it=id&&itemById(id);if(it&&it.slot===s[0]&&own[id])e[s[0]]=it;});return e;}
 
 /* ---------- drawing ---------- */
-function drawHero(ctx,ox,oy,sc,tier,eq,frame,glow){
- var tun=TUN[Math.min(9,tier)],pal={h:"#4a3322",s:"#e8bf94",e:"#1a1a1a",t:tun,g:tier>=3?"#f2c230":"#5a4630",p:tier>=2?"#3a3f4d":"#5a4630",b:tier>=2?"#2b2018":"#3a2a1a"};
+function drawHero(ctx,ox,oy,sc,tier,eq,frame,glow,look){
+ var tun=TUN[Math.min(9,tier)],pal={h:(look&&look.h)||"#4a3322",s:(look&&look.s)||"#e8bf94",e:"#1a1a1a",t:tun,g:tier>=3?"#f2c230":"#5a4630",p:tier>=2?"#3a3f4d":"#5a4630",b:tier>=2?"#2b2018":"#3a2a1a"};
  var bob=(frame%2===1)?-1:0,y0=oy+(HOY+bob)*sc,x0=ox+HOX*sc,r,c;
  if(glow>0){ // brief glow after a level up or an equip
   ctx.globalAlpha=0.35;ctx.fillStyle="#ffe27a";
@@ -846,7 +1028,7 @@ function drawScene(cv,ui2){
  for(col=0;col<SW/12;col++){if(col%2===0){ctx.fillStyle="#6b4f38";ctx.fillRect(col*12+2,64-wallH-3,8,3);}}
  var fr=ui2.frame;ctx.fillStyle=fr%2?"#ffd34d":"#ff8a2b";ctx.fillRect(8,64-wallH-9,2,3);ctx.fillStyle="#6b4f38";ctx.fillRect(8,64-wallH-6,2,4);
  var lunge=ui2.atk>0?Math.round(Math.sin((8-ui2.atk)/8*Math.PI)*34):0;
- drawHero(ctx,18+lunge,64-CH*2,2,ui2.tier,ui2.eq,fr,ui2.glow);
+ drawHero(ctx,18+lunge,64-CH*2,2,ui2.tier,ui2.eq,fr,ui2.glow,ui2.look);
  var bx=SW-14*4-18,by=64-10*4;
  if(ui2.dead){drawBoss(ctx,bx,by+8,4,w,true,false);drawGrid(ctx,CHEST,IP,bx+10,64-12,2);}
  else drawBoss(ctx,bx,by+(fr%4<2?0:1),4,w,false,ui2.flash>0&&ui2.flash%2===1);
@@ -859,7 +1041,7 @@ function drawPortrait(cv,key){
 }
 function drawHeroCanvas(cv,sc,state){
  var ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cv.width,cv.height);
- drawHero(ctx,0,0,sc,state.tier,state.eq,state.frame,state.glow);
+ drawHero(ctx,0,0,sc,state.tier,state.eq,state.frame,state.glow,state.look);
 }
 /* ---------- ui state ---------- */
 var reduce=false;try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
@@ -932,11 +1114,11 @@ function header(){
  var xp=totalXP(),L=level(xp),pct=L.to?Math.min(100,Math.round((xp-L.from)/(L.to-L.from)*100)):100,t=todayIdx(),R=rankOf(workouts());
  var line=t<1?("Starts "+fmtDate(parse(S.start))+" ("+(1-t)+" day"+(1-t===1?"":"s")+")"):t>90?"90 days complete":"Day "+t+" of 90";
  return '<header class="top"><div><p class="eyebrow">Motivefold Creatives</p><h1>90-Day Quest</h1></div>'+
-  '<div class="hud" id="hud"><div class="herobox"><canvas class="px" id="cvHud" width="'+CW+'" height="'+CH+'" style="width:'+CW*3+'px;height:'+CH*3+'px" role="img" aria-label="Your hero, level '+(L.i+1)+'"></canvas></div><div class="hudmain"><div class="hudrow"><span>Level '+(L.i+1)+'</span><b>'+esc(L.name)+'</b><span>'+xp+' XP</span></div>'+
+  '<div class="hud" id="hud"><div class="herobox"><canvas class="px" id="cvHud" width="'+CW+'" height="'+CH+'" style="width:'+CW*3+'px;height:'+CH*3+'px" role="img" aria-label="Your hero, level '+(L.i+1)+'"></canvas></div><div class="hudmain"><div class="hudrow"><span>'+(S.hero.name?esc(S.hero.name)+' · ':'')+'Level '+(L.i+1)+'</span><b>'+esc(L.name)+'</b><span>'+xp+' XP</span></div>'+
   '<div class="bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to next level"><i data-bar="xp" style="width:'+pct+'%"></i></div>'+
-  '<div class="hudrow"><span>'+esc(line)+'</span><span>Fitness rank <b>'+R.l+'</b> · Streak <b>'+streak()+'</b></span></div></div></div></header>';
+  '<div class="hudrow"><span>'+esc(line)+'</span><span>Fitness rank <b>'+R.l+'</b> · Streak <b>'+streak()+'</b></span></div><p class="tiny" id="syncnote">'+syncLabel()+'</p></div></div></header>';
 }
-var TABS=[["today","Camp","Today"],["map","The Wall","90 days"],["hero","Armory","Hero and gear"],["story","Chronicle","Story"],["score","Treasury","Scoreboard"],["letgo","Cleanse","Let go"],["park","Ono Valley","Parking lot"],["set","Settings","Camp setup"]];
+var TABS=[["today","Camp","Today"],["ledger","Ledger","Care and follow-ups"],["map","The Wall","90 days"],["hero","Armory","Hero and gear"],["story","Chronicle","Story"],["score","Treasury","Scoreboard"],["letgo","Cleanse","Let go"],["park","Ono Valley","Parking lot"],["set","Settings","Camp setup"]];
 function tabs(){return '<nav class="tabs" role="tablist">'+TABS.map(function(t){return '<button class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+'<small>'+t[2]+'</small></button>';}).join("")+'</nav>';}
 function qbtns(n,k,v){
  return '<div class="qbtns"><button class="btn" data-act="q" data-n="'+n+'" data-k="'+k+'" data-v="1" aria-pressed="'+(v===1)+'">Tiny done</button>'+
@@ -951,7 +1133,7 @@ function pastoralChecklist(d){
 function questCard(d,k,label,cls,title,from,text,mins,tiny,links){
  var v=ds(d.n)[k]||0;
  return '<section class="card"><div class="qhead"><span class="tag '+cls+'">'+label+'</span><span class="mins">'+mins+' min</span></div><h3>'+title+'</h3><p class="from">From '+from+'</p>'+
-  '<p class="qtext">'+esc(text)+'</p>'+(k==="m"?carryHtml(d):"")+(k==="p"?pastoralChecklist(d):"")+'<p class="tiny">Tiny version: '+esc(tiny)+'</p>'+(links?'<div class="links">'+links+'</div>':'')+qbtns(d.n,k,v)+'</section>';
+  '<p class="qtext">'+esc(text)+'</p>'+(k==="m"?carryHtml(d):"")+(k==="p"?pastoralChecklist(d)+quickLogHtml():"")+'<p class="tiny">Tiny version: '+esc(tiny)+'</p>'+(links?'<div class="links">'+links+'</div>':'')+qbtns(d.n,k,v)+'</section>';
 }
 function schoolCard(d){
  var st=ds(d.n),sc=sched(d.n),h='<section class="card"><div class="qhead"><span class="tag s">School</span><span class="mins">'+sc.length*SESSION+' min</span></div><h3>The Scribe\'s Lessons</h3><p class="from">From Scribe Eli</p>';
@@ -1121,18 +1303,19 @@ function devotionCard(n,st){
   answer("apply","Put it into practice","Where does this passage touch a real decision or relationship today? Name one action, when you will take it, and how you will know you followed through.")+
   answer("pray","Pray","Turn one phrase from the passage into a prayer in your own words. Be specific about what you want to thank God for or ask Him to help you do.")+
   '<details id="more-'+n+'"'+(ui.open["more-"+n]?" open":"")+'><summary>Another question to consider</summary><p>'+esc(reading.reflection)+'</p><p><b>Prayer prompt</b> '+esc(reading.prayer)+'</p></details>'+
-  '<p class="note">Your answers save in this browser as you type.</p></div></details>'+
+  '<p class="note">Your answers save as you type.</p></div></details>'+
   qbtns(n,"devotion",st.devotion)+'</section>';
 }
 function viewToday(){
  var t=todayIdx(),n=curDay(),d=DAYS[n-1],st=ds(n),W=WEEKS[d.w],h="",hp=bossHP(d.w),dm=Math.min(weekDmg(d.w),hp),dead=defeated(d.w);
  var minTiny=5+SESSION+2+5+3;
  h+='<div class="card"><div class="daybar"><div><h2>Day '+n+' · '+DOW[d.wd]+'</h2><p class="sub">'+fmtDate(dayDate(n))+' · Chapter '+(d.w+1)+': '+esc(W.st.t)+'</p></div>'+
-  '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span><span class="chip">Whales: '+W.wl+'</span></div></div>'+
+  '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span></div></div>'+
   '<p>'+banner(d)+'</p><p class="note">About '+dayMins(d)+' minutes of quests today. On church days, count pastoral duties as part of your shift. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
   (t<1?'<p class="note">Your start date is still ahead. Visit the Cleanse tab today.</p>':'')+
   (n!==Math.min(t,90)&&t>=1&&t<=90?'<div class="row"><button class="btn ghost" data-act="today">Back to today (day '+Math.min(t,90)+')</button></div>':'')+
   '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: show only the tiny versions</label></div>';
+ h+=datesBanner(d);
  h+=speakCard(d);
  h+=devotionCard(n,st);
  h+=bookCard(n,st);
@@ -1150,6 +1333,8 @@ function viewToday(){
  h+=questCard(d,"p","Shepherd","p","The Shepherd's Round","Elder Shem",shepText(d),shepMins(d),d.wd===1?"Read the chapter once (10 minutes).":TINY.p,linkHtml([["Read "+d.ps,bible(d.ps)],["Watch: "+W.sh.th,yt(W.sh.q)]]));
  h+=workoutCard(d);
  h+='</div>';
+ h+=encounterCard(d,st);
+ h+=chestCard(d,st);
  var wb=S.weeks[d.w]&&S.weeks[d.w].b,chp="Nehemiah "+(d.w+1),chapter=CHAPTER_DAYS[d.w];
  var studyDay=chapter.find(function(day){return day.wd===1;})||chapter[0];
  if(d===studyDay){
@@ -1161,8 +1346,8 @@ function viewToday(){
  }
  if(d.fri||d.final)h+='<div class="card"><label class="toggle"><input type="checkbox" data-act="f" data-n="'+n+'"'+(st.f?" checked":"")+'> '+(d.final?'Final decision made and shared +100 XP':'Friday review done: wrote my wins and numbers +25 XP')+'</label></div>';
  if(n===90)h+='<section class="story"><span class="chip">Epilogue</span><p class="tx">'+esc(EPILOGUE)+'</p></section>';
- h+='<div class="card"><h3>Focus timer</h3><p class="note">Start ritual: water, phone in another room, one tab open, press Start.</p>'+
-  '<div class="row"><span class="timer" id="tm">'+fmtTimer(ui.timer)+'</span><button class="btn pri" data-act="tstart" id="tgo">'+(ui.timerOn?"Pause":"Start 25 min")+'</button><button class="btn ghost" data-act="treset">Reset</button></div></div>';
+ h+='<div class="card"><h3>Focus Strike timer</h3><p class="note">Start ritual: water, phone in another room, one tab open, press Start. Finish a 25-minute session to land a Focus Strike on the boss: 10 damage and 10 XP, for the first 4 each day. Strikes today: '+(st.focus||0)+'.</p>'+
+  '<div class="row"><span class="timer" id="tm">'+fmtTimer(timerRemaining())+'</span><button class="btn pri" data-act="tstart" id="tgo">'+(ui.timerOn?"Pause":"Start 25 min")+'</button><button class="btn ghost" data-act="treset">Reset</button></div></div>';
  return h;
 }
 function fmtTimer(s){return pad(Math.floor(s/60))+":"+pad(s%60);}
@@ -1172,13 +1357,13 @@ function viewMap(){
   h+='<div class="wk"><span class="wl">Ch.'+(w+1)+'</span><div class="bricks">';
   for(var i=0;i<chapter[0].wd;i++)h+='<span></span>';
   chapter.forEach(function(d){
-   var st=S.days[d.n]||{},all=req(d).every(function(k){return val(d,st,k)>0;}),any=anyAct(st),cls=all?"done":any?"part":(d.n<t?"miss":"todo");
+   var st=S.days[d.n]||{},all=dayDone(d),any=anyAct(st),cls=isSkip(d)?"skip":all?"done":any?"part":(d.n<t?"miss":"todo");
    h+='<button class="cell '+cls+(d.tower?" tower":"")+(d.n===t?" today":"")+(d.n===sel?" sel":"")+'" data-act="open" data-n="'+d.n+'" aria-label="Day '+d.n+', '+DOW[d.wd]+' '+fmtDate(dayDate(d.n))+'">'+d.n+'</button>';
   });
   h+='</div></div>';
  });
- var done=0;DAYS.forEach(function(d){var st=S.days[d.n]||{};if(req(d).every(function(k){return val(d,st,k)>0;}))done++;});
- h+='<div class="legend"><span>Brick: all required quests done</span><span>Light: some</span><span>Dashed: missed</span></div></div>';
+ var done=0;DAYS.forEach(function(d){if(dayDone(d))done++;});
+ h+='<div class="legend"><span>Brick: all required quests done</span><span>Light: some</span><span>Dashed: missed</span><span>Dotted: day off</span></div></div>';
  h+='<div class="card"><p><b>'+done+'</b> of 90 days complete. Day 90 is '+fmtDate(dayDate(90))+'.</p></div>';
  return h;
 }
@@ -1189,6 +1374,7 @@ function viewHero(){
  var h='<div class="card"><h2>Armory</h2><div class="armory"><div class="herobox"><canvas class="px" id="cvHero" width="'+CW+'" height="'+CH+'" style="width:'+CW*7+'px;height:'+CH*7+'px;max-width:100%" role="img" aria-label="Your hero with equipped gear"></canvas></div>'+
   '<div class="slots"><p><b>Level '+(L.i+1)+': '+esc(L.name)+'</b></p><p class="note">'+xp+' XP'+(L.to?' · '+(L.to-xp)+' to the next level (your outfit changes as you level)':'')+'</p><p class="rank">'+R.l+'</p><p class="note">Fitness rank</p>'+
   SLOTS.map(function(s){return '<div><span>'+s[1]+'</span><span>'+(eq[s[0]]?esc(eq[s[0]].n):"Empty")+'</span></div>';}).join("")+'</div></div></div>';
+ h+=heroCustomizeCard();
  h+='<div class="card"><h3>Stats</h3>'+statRow("Strength",wc,45," workouts")+statRow("Wisdom",tc,sess," sessions")+statRow("Influence",mc,90," days")+statRow("Spirit",pc+deepCount()*3,90+39," pts")+
   '<p class="note">Strength is workouts, Wisdom is school sessions, Influence is money quests, Spirit is shepherd quests plus deep studies. Fitness ranks: E, D, C, B, A, then S at 40 workouts.</p></div>';
  var cnt=0;ITEMS.forEach(function(it){if(own[it.id])cnt++;});
@@ -1242,7 +1428,7 @@ var LETGO=[
  ["Agree with yourself: no UGC, no SMMA, no new courses for 90 days. New ideas go in Ono Valley (the parking lot).",""]
 ];
 function viewLetgo(){
- var h='<div class="card"><h2>Cleanse the camp</h2><p>These cost about <b>$55 to $57 a month</b>, which is more than the $47 Whales costs, so you come out ahead. In Skool, go to Settings, Communities, the group\'s Settings, then Membership.</p>';
+ var h='<div class="card"><h2>Cleanse the camp</h2><p>These add up to about <b>$55 to $57 a month</b>. In Skool, go to Settings, Communities, the group\'s Settings, then Membership.</p>';
  LETGO.forEach(function(x,i){var on=!!S.letgo[i];h+='<label class="check'+(on?" off":"")+'"><input type="checkbox" data-act="lg" data-i="'+i+'"'+(on?" checked":"")+'><span>'+esc(x[0])+(x[1]?' <b>'+x[1]+'</b>':'')+'</span></label>';});
  return h+'</div>';
 }
@@ -1257,7 +1443,7 @@ function viewSet(){
  var h='<div class="card"><h2>Camp setup</h2><div class="row"><label for="st">Start date</label><input type="date" id="st" value="'+esc(S.start)+'" data-act="start"></div>'+
   '<div class="row"><label for="rd">Rest day</label><select id="rd" data-act="rest">'+DOWF.map(function(x,i){return '<option value="'+i+'"'+(S.restWd===i?" selected":"")+'>'+x+'</option>';}).join("")+'</select></div>'+
   '<p class="note">Schools marked "rests on the rest day" skip it. Nothing else changes on that day.</p>'+
-  '<label class="toggle"><input type="checkbox" id="fxk" data-act="fx"'+(S.fx!==false?" checked":"")+'> Animations and confetti (they also turn off if your device asks for reduced motion)</label></div>'+speakSettings()+
+  '<label class="toggle"><input type="checkbox" id="fxk" data-act="fx"'+(S.fx!==false?" checked":"")+'> Animations and confetti (they also turn off if your device asks for reduced motion)</label></div>'+datesCard()+speakSettings()+
   '<div class="card"><h3>Your reading</h3><label for="currentBook">Current book</label><input type="text" id="currentBook" data-act="currentBook" value="'+esc(S.currentBook)+'" placeholder="Book title"><p class="note">Completed days keep the title you read.</p></div>'+
   '<div class="card"><h3>Your schools</h3><p class="note">Each scheduled school is a session of at least '+SESSION+' minutes. Check that each rule sits next to the right school.</p>';
  S.schools.forEach(function(nm,i){var c=S.courses[i]||{},sc=S.sch[i];
@@ -1269,7 +1455,7 @@ function viewSet(){
    '<div><label class="toggle"><input type="checkbox" id="sk'+i+'" data-act="sskip" data-i="'+i+'"'+(sc.skip?" checked":"")+'> Rests on the rest day</label>'+
    '<label class="toggle"><input type="checkbox" id="sf'+i+'" data-act="sdone" data-i="'+i+'"'+(sc.done?" checked":"")+'> Finished (stop scheduling)</label></div></div>';});
  h+='</div><div class="card"><h3>Level-up reward</h3><input type="text" id="rw" data-act="reward" value="'+esc(S.reward)+'" placeholder="What will you give yourself?" aria-label="Level-up reward"></div>'+
-  '<div class="card"><h3>Move or back up your progress</h3><p class="note">Progress is saved in this browser only. To move it to another device, copy the text below, then paste it on the other device and press Load.</p>'+
+  '<div class="card"><h3>Move or back up your progress</h3><p class="note">Progress is saved on this device. Inside the Claude artifact it is also saved to your account. To move progress between the GitHub page and the artifact, or to another device, press Show my progress text, copy it, then paste it into the other copy and press Load from text.</p>'+
   '<textarea id="xp" aria-label="Progress text"></textarea><div class="row"><button class="btn" data-act="xout">Show my progress text</button><button class="btn pri" data-act="xin">Load from text</button><button class="btn ghost danger" data-act="reset" id="rs">Reset everything</button></div></div>'+
   '<p class="note">I am not a doctor. If you often lose track of tasks, a doctor can tell you whether an evaluation is worth doing. The workouts are general fitness, not medical advice.</p>';
  return h;
@@ -1278,11 +1464,11 @@ function viewSet(){
 /* ---------- render ---------- */
 function sceneState(){
  var d=DAYS[curDay()-1],w=d.w,hp=bossHP(w),dm=Math.min(weekDmg(w),hp),done=0,t=todayIdx();
- DAYS.forEach(function(x){var st=S.days[x.n]||{};if(req(x).every(function(k){return val(x,st,k)>0;}))done++;});
- return {w:w,prog:done/90,hpPct:(hp-dm)/hp,dead:defeated(w),tier:ui.hero.tier,eq:ui.hero.eq,frame:ui.frame,atk:ui.atk,flash:ui.flash,dmgT:ui.dmgT,dmgTxt:ui.dmgTxt,glow:ui.glow};
+ DAYS.forEach(function(x){if(dayDone(x))done++;});
+ return {w:w,prog:done/90,hpPct:(hp-dm)/hp,dead:defeated(w),tier:ui.hero.tier,eq:ui.hero.eq,look:ui.hero.look,frame:ui.frame,atk:ui.atk,flash:ui.flash,dmgT:ui.dmgT,dmgTxt:ui.dmgTxt,glow:ui.glow};
 }
 function paint(){
- var hs={tier:ui.hero.tier,eq:ui.hero.eq,frame:ui.frame,glow:ui.glow},c;
+ var hs={tier:ui.hero.tier,eq:ui.hero.eq,look:ui.hero.look,frame:ui.frame,glow:ui.glow},c;
  c=document.getElementById("cvHud");if(c)drawHeroCanvas(c,1,hs);
  c=document.getElementById("cvHero");if(c)drawHeroCanvas(c,1,hs);
  c=document.getElementById("cvScene");if(c&&ui.scene)drawScene(c,Object.assign({},ui.scene,{frame:ui.frame,atk:ui.atk,flash:ui.flash,dmgT:ui.dmgT,dmgTxt:ui.dmgTxt,glow:ui.glow}));
@@ -1290,8 +1476,8 @@ function paint(){
 }
 function render(keepFocus){
  clearInterval(ui.dt);
- var own=owned();ui.hero.tier=level(totalXP()).i;ui.hero.eq=activeEquip(own);
- var v={today:viewToday,map:viewMap,hero:viewHero,story:viewStory,score:viewScore,letgo:viewLetgo,park:viewPark,set:viewSet}[ui.tab]();
+ var own=owned();ui.hero.tier=level(totalXP()).i;ui.hero.eq=activeEquip(own);ui.hero.look=heroLook();
+ var v={today:viewToday,ledger:viewLedger,map:viewMap,hero:viewHero,story:viewStory,score:viewScore,letgo:viewLetgo,park:viewPark,set:viewSet}[ui.tab]();
  var app=document.getElementById("app"),fid=document.activeElement&&document.activeElement.id,pos=window.scrollY,prev={};
  [].forEach.call(document.querySelectorAll("[data-bar]"),function(e){prev[e.getAttribute("data-bar")]=e.style.width;});
  app.innerHTML=header()+tabs()+v;
@@ -1331,7 +1517,7 @@ function showOverlay(){
  var o=ui.queue.shift();
  host.innerHTML='<div class="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="ovc"><p class="eyebrow">'+esc(o.k)+'</p><canvas class="px" id="cvOv" width="'+CW+'" height="'+CH+'" style="width:'+CW*4+'px;height:'+CH*4+'px"></canvas><h2 id="ovt">'+esc(o.t)+'</h2><p>'+esc(o.b)+'</p>'+(o.x?'<p class="note">'+esc(o.x)+'</p>':'')+
   '<div class="row">'+(o.eq?'<button class="btn pri" data-act="equipnow" data-id="'+esc(o.eq)+'">Equip it</button>':'')+'<button class="btn'+(o.eq?'':' pri')+'" id="ovx" data-act="ovclose">Continue</button></div></div></div>';
- var c=document.getElementById("cvOv");if(c)drawHeroCanvas(c,1,{tier:ui.hero.tier,eq:ui.hero.eq,frame:0,glow:6});
+ var c=document.getElementById("cvOv");if(c)drawHeroCanvas(c,1,{tier:ui.hero.tier,eq:ui.hero.eq,look:ui.hero.look,frame:0,glow:6});
  document.getElementById("ovx").focus();confetti();
 }
 function closeOverlay(){document.getElementById("ovhost").innerHTML="";showOverlay();}
@@ -1350,16 +1536,44 @@ function act(fn,kind){
  if(kind&&a.xp>b.xp&&REACT[kind])toast(REACT[kind][(curDay()+a.xp)%REACT[kind].length]);
  queueEvents(b,a);
 }
+function timerRemaining(){return ui.timerOn?Math.max(0,Math.ceil((ui.timerEnd-Date.now())/1000)):ui.timer;}
 function tick(){
- ui.timer--;var el=document.getElementById("tm");
- if(ui.timer<=0){clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;toast("Time. Stand up, stretch, then tick off what you did.");render(true);return;}
- if(el)el.textContent=fmtTimer(ui.timer);
+ if(!ui.timerOn)return;
+ var rem=timerRemaining(),el=document.getElementById("tm");
+ if(rem<=0){
+  clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;
+  var day=ui.timerDay||curDay();
+  act(function(){var st=ds(day);st.focus=(st.focus||0)+1;});
+  toast("Focus Strike! "+((ds(day).focus||0)<=4?"10 damage and 10 XP.":"Great work. The first 4 strikes of a day carry the bonus."));
+  return;
+ }
+ if(el)el.textContent=fmtTimer(rem);
 }
 document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.tagName==="DETAILS"&&t.id)ui.open[t.id]=t.open;},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("ovhost").firstChild)closeOverlay();});
 document.addEventListener("click",function(e){
  var b=e.target.closest("[data-act]");if(!b)return;var a=b.getAttribute("data-act");
  if(a==="tab"){ui.tab=b.getAttribute("data-v");render();window.scrollTo(0,0);}
+ else if(a==="qlog"||a==="careAdd"){
+  var pre=a==="qlog"?"ql":"cg",nm=((document.getElementById(pre+"-name")||{}).value||"").trim(),kd=(document.getElementById(pre+"-kind")||{}).value||"Other",nt=a==="careAdd"?((document.getElementById("cg-note")||{}).value||""):"",du=a==="careAdd"?((document.getElementById("cg-due")||{}).value||""):"";
+  if(!nm){toast("Add a name or initials first.");return;}
+  act(function(){addCare(nm,kd,nt,du);},"p");
+ }
+ else if(a==="careDone"){var cid=b.getAttribute("data-id");act(function(){S.care.forEach(function(c){if(c.id===cid)c.done=!c.done;});});}
+ else if(a==="careDel"){var did=b.getAttribute("data-id");act(function(){S.care=S.care.filter(function(c){return c.id!==did;});});}
+ else if(a==="copyReport"){copyReport();}
+ else if(a==="enc"){var en=+b.getAttribute("data-n"),ei=+b.getAttribute("data-i");act(function(){var st=ds(en);if(st.enc)return;var c=encFor(en).c[ei];if(!c)return;st.enc=ei+1;st.encXp=c.x;});}
+ else if(a==="chest"){var cn=+b.getAttribute("data-n");act(function(){var st=ds(cn);if(st.chest||!dayDone(DAYS[cn-1]))return;st.chest=5+((cn*7)%11);});}
+ else if(a==="hair"||a==="skin"){S.hero[a]=+b.getAttribute("data-i");save();ui.glow=8;render(true);}
+ else if(a==="startToday"){
+  var sm=b.getAttribute("data-mode");
+  if(sm==="fresh"&&b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Tap again to clear ticks, XP and loot";return;}
+  startFromToday(sm);
+ }
+ else if(a==="shift"){var dd=+b.getAttribute("data-d");S.start=iso(addDays(parse(S.start),dd));S.startChosen=true;ui.day=null;buildDays();save();render();toast("All dates moved "+(dd>0?"later":"earlier")+" by a week.");}
+ else if(a==="pause"){var pn=Math.max(1,Math.min(90,parseInt((document.getElementById("pauseDay")||{}).value,10)||1));S.gaps.push(pn);S.gaps.sort(function(x,y){return x-y;});save();render();toast("Paused for a week before Day "+pn+".");}
+ else if(a==="unpause"){S.gaps.splice(+b.getAttribute("data-i"),1);save();render();toast("Pause removed.");}
+ else if(a==="behindDismiss"){S.behindDismissed=todayIdx();save();render();}
  else if(a==="bookSettings"){ui.tab="set";render();document.getElementById("currentBook").focus();}
  else if(a==="ovclose")closeOverlay();
  else if(a==="equipnow"){var it=itemById(b.getAttribute("data-id"));if(it){S.equip[it.slot]=it.id;save();ui.glow=10;}closeOverlay();render(true);}
@@ -1376,7 +1590,7 @@ document.addEventListener("click",function(e){
  }
  else if(a==="dskip"){var d2=DAYS[curDay()-1];S.talk[d2.n]=1;ui.replay=0;save();render(true);}
  else if(a==="dreplay"){ui.replay=+b.getAttribute("data-n");ui.dday=0;render(true);}
- else if(a==="tstart"){if(ui.timerOn){clearInterval(ui.tid);ui.timerOn=false;}else{ui.timerOn=true;ui.tid=setInterval(tick,1000);}render(true);}
+ else if(a==="tstart"){if(ui.timerOn){ui.timer=timerRemaining();clearInterval(ui.tid);ui.timerOn=false;}else{ui.timerOn=true;ui.timerEnd=Date.now()+ui.timer*1000;ui.timerDay=curDay();ui.tid=setInterval(tick,500);}render(true);}
  else if(a==="treset"){clearInterval(ui.tid);ui.timerOn=false;ui.timer=1500;render(true);}
  else if(a==="padd"){var i=document.getElementById("pk"),t=i.value.trim();if(t){S.park.unshift({t:t,d:fmtDate(new Date())});save();render();}}
  else if(a==="pdel"){S.park.splice(+b.getAttribute("data-i"),1);save();render();}
@@ -1404,6 +1618,8 @@ document.addEventListener("change",function(e){
   save();
  }
  else if(a==="speak"){var sunDate=el.getAttribute("data-sun");if(el.checked)S.speak[sunDate]=true;else delete S.speak[sunDate];save();render(true);}
+ else if(a==="reportNames"){S.reportNames=el.checked;save();render(true);}
+ else if(a==="skip"){var sn=+el.getAttribute("data-n");act(function(){var st=ds(sn);if(el.checked)st.skip=1;else delete st.skip;});}
  else if(a==="bible"){var w=+el.getAttribute("data-w");act(function(){(S.weeks[w]=S.weeks[w]||{}).b=el.checked?1:0;},"b");}
  else if(a==="lg"){S.letgo[el.getAttribute("data-i")]=el.checked;save();render(true);}
  else if(a==="fx"){S.fx=el.checked;save();render(true);}
@@ -1412,11 +1628,12 @@ document.addEventListener("change",function(e){
  else if(a==="sstart"){S.sch[+el.getAttribute("data-i")].starts=el.value;save();render(true);}
  else if(a==="sskip"){S.sch[+el.getAttribute("data-i")].skip=el.checked;save();render(true);}
  else if(a==="sdone"){S.sch[+el.getAttribute("data-i")].done=el.checked;save();render(true);}
- else if(a==="start"){S.start=el.value||START_DATE;S.startChosen=true;buildDays();ui.day=null;save();render();toast("Start set to "+fmtDate(parse(S.start))+".");}
+ else if(a==="start"){S.start=el.value||defaultStart();S.startChosen=true;buildDays();ui.day=null;save();render();toast("Start set to "+fmtDate(parse(S.start))+".");}
 });
 document.addEventListener("input",function(e){
  var el=e.target,a=el.getAttribute("data-act");if(!a)return;
- if(a==="studyNote"){
+ if(a==="heroName"){S.hero.name=el.value.slice(0,24);save();}
+ else if(a==="studyNote"){
   var day=ds(+el.getAttribute("data-n"));
   if(!day.studyNotes)day.studyNotes={};
   day.studyNotes[el.getAttribute("data-field")]=el.value;
@@ -1429,9 +1646,99 @@ document.addEventListener("input",function(e){
  else if(a==="sdue"){var j=el.getAttribute("data-i");(S.courses[j]=S.courses[j]||{}).due=el.value;save();}
  else if(a==="reward"){S.reward=el.value;save();}
 });
+/* ---------- saving to your account (works only inside the Claude artifact; elsewhere progress stays on this device) ---------- */
+var Sync={state:"local",db:null,uid:null,ready:false,busy:false,timer:null,last:{}};
+function syncLabel(){return {local:"Saved on this device only",loading:"Connecting to your account...",syncing:"Saving to your account...",synced:"Saved to your account",error:"Could not reach your account. Saved on this device."}[Sync.state]||"";}
+function setSync(st){Sync.state=st;var el=document.getElementById("syncnote");if(el)el.textContent=syncLabel();}
+function withTimeout(promise,ms){
+ return new Promise(function(res){
+  var done=false,t=setTimeout(function(){if(!done){done=true;res({timeout:true});}},ms);
+  Promise.resolve(promise).then(function(v){if(!done){done=true;clearTimeout(t);res({value:v});}},function(e){if(!done){done=true;clearTimeout(t);res({error:e});}});
+ });
+}
+function blankDay(o){
+ if(!o)return true;
+ if(o.m||o.p||o.k||o.f||o.devotion||o.bookRead||o.focus||o.chest||o.enc||o.skip)return false;
+ if(o.t&&o.t.some(function(x){return x;}))return false;
+ if(o.studyNotes&&Object.keys(o.studyNotes).some(function(k){return String(o.studyNotes[k]||"").trim();}))return false;
+ if(o.pastoral&&Object.keys(o.pastoral).some(function(k){return o.pastoral[k];}))return false;
+ return true;
+}
+function metaDoc(){var m=JSON.parse(JSON.stringify(S));delete m.days;delete m.care;return m;}
+function metaRef(){return Sync.db.doc("data/users/"+Sync.uid+"/meta");}
+/* a definitive read of everything stored, or null: never trust a cached or timed-out answer */
+async function readAll(){
+ var ref=metaRef(),r=await withTimeout(ref.get(),10000);
+ if(!r.value||!r.value.metadata||r.value.metadata.fromCache)return null;
+ if(!r.value.exists)return {exists:false};
+ var d=await withTimeout(ref.collection("days").get(),10000),c=await withTimeout(ref.collection("care").get(),10000);
+ if(!d.value||d.value.metadata.fromCache||!c.value||c.value.metadata.fromCache)return null;
+ var days={},care=[];
+ d.value.docs.forEach(function(x){var v=x.data();if(v&&v.n&&v.d)days[v.n]=v.d;});
+ c.value.docs.forEach(function(x){var v=x.data();if(v&&v.e)care.push(v.e);});
+ return {exists:true,meta:r.value.data(),days:days,care:care};
+}
+function noteRemote(r){
+ Sync.last={meta:JSON.stringify(r.meta)};
+ Object.keys(r.days).forEach(function(k){Sync.last["d:"+k]=JSON.stringify(r.days[k]);});
+ r.care.forEach(function(c){Sync.last["c:"+c.id]=JSON.stringify(c);});
+}
+function adopt(r){
+ var m=Object.assign(fresh(),JSON.parse(JSON.stringify(r.meta)));m.days=JSON.parse(JSON.stringify(r.days));m.care=JSON.parse(JSON.stringify(r.care));
+ S=fixup(m);buildDays();ui.day=null;
+ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+ noteRemote(r);render(true);
+}
+async function push(){
+ if(!Sync.ready||Sync.busy)return;
+ Sync.busy=true;Sync.timer=null;setSync("syncing");
+ var stamp=S.saved;
+ try{
+  var ref=metaRef(),daysC=ref.collection("days"),careC=ref.collection("care"),i,k;
+  var dk=Object.keys(S.days).filter(function(k){return !blankDay(S.days[k]);});
+  for(i=0;i<dk.length;i++){k=dk[i];var js=JSON.stringify(S.days[k]);if(Sync.last["d:"+k]!==js){await daysC.doc("d"+k).set({n:+k,d:JSON.parse(js)});Sync.last["d:"+k]=js;}}
+  var ids={};
+  for(i=0;i<S.care.length;i++){var c=S.care[i];ids[c.id]=1;var jc=JSON.stringify(c);if(Sync.last["c:"+c.id]!==jc){await careC.doc("c"+c.id).set({e:JSON.parse(jc)});Sync.last["c:"+c.id]=jc;}}
+  var lk=Object.keys(Sync.last);
+  for(i=0;i<lk.length;i++){
+   k=lk[i];
+   if(k.indexOf("d:")===0&&blankDay(S.days[k.slice(2)])){await daysC.doc("d"+k.slice(2)).delete();delete Sync.last[k];}
+   else if(k.indexOf("c:")===0&&!ids[k.slice(2)]){await careC.doc("c"+k.slice(2)).delete();delete Sync.last[k];}
+  }
+  var mj=JSON.stringify(metaDoc());
+  if(Sync.last.meta!==mj){await ref.set(JSON.parse(mj));Sync.last.meta=mj;}
+  Sync.busy=false;
+  if(S.saved!==stamp){Sync.schedule();}else setSync("synced");
+ }catch(e){Sync.busy=false;setSync("error");}
+}
+Sync.schedule=function(){if(!Sync.ready)return;clearTimeout(Sync.timer);Sync.timer=setTimeout(push,1500);};
+async function initSync(){
+ try{
+  if(!window.claude||typeof window.claude.use!=="function")return;
+  var res=await Promise.all([window.claude.use("db"),window.claude.use("user")]),db=res[0],user=res[1];
+  if(!db||!user)return;
+  var id=await user.id();if(!id)return;
+  Sync.db=db;Sync.uid=id;setSync("loading");
+  var r=await readAll();
+  if(!r){await new Promise(function(x){setTimeout(x,3000);});r=await readAll();}
+  if(!r){setSync("local");return;}
+  if(r.exists&&(r.meta.saved||0)>bootSaved){adopt(r);toast("Loaded your saved progress from your account.");}
+  else if(r.exists)noteRemote(r);
+  Sync.ready=true;syncHook=Sync.schedule;
+  await push();
+ }catch(e){setSync("local");}
+}
+async function pullIfNewer(){
+ if(!Sync.ready||Sync.busy||Sync.timer)return;
+ var r=await readAll();
+ if(r&&r.exists&&(r.meta.saved||0)>(S.saved||0)&&!Sync.busy&&!Sync.timer)adopt(r);
+}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pullIfNewer();});
+
 window.__q90={DAYS:DAYS,WEEKS:WEEKS,S:function(){return S;},setS:function(o){S=o;},load:load,sched:sched,dayCore:dayCore,dayMax:dayMax,weekMax:weekMax,bossHP:bossHP,weekDmg:weekDmg,defeated:defeated,totalXP:totalXP,level:level,workouts:workouts,rankOf:rankOf,ds:ds,streak:streak,owned:owned,activeEquip:activeEquip,LV:LV,
- sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
+ sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
 render();
+setTimeout(initSync,0);
 })();
 </script>
 </body>
