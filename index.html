@@ -57,8 +57,8 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block;ba
 .bar.hp>i{background:var(--warn)}
 body.fx .grow{animation:barg .7s steps(10,end)}
 @keyframes barg{from{width:var(--from)}}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
-.tab{flex:0 0 auto;border:2px solid var(--edge);background:var(--surface);color:var(--fg);padding:8px 10px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;padding-bottom:6px}
+.tab{text-align:center;border:2px solid var(--edge);background:var(--surface);color:var(--fg);padding:8px 10px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
 .tab small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--edge)}
 .tab[aria-selected="true"] small{color:var(--accent-ink)}
@@ -170,7 +170,8 @@ body.fx .float{animation:fl 1.2s steps(8,end) forwards}
 @keyframes fl{to{transform:translateY(-26px);opacity:0}}
 canvas.conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;font-weight:600;max-width:90vw;text-align:center;z-index:20;border:2px solid var(--edge)}
-@media (max-width:480px){.stat{grid-template-columns:90px 1fr 70px}.wk{grid-template-columns:30px 1fr}.dlg{grid-template-columns:1fr}.hud{padding:8px}}
+@media (max-width:600px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.tab{padding:6px 8px;font-size:12px}.tab small{font-size:10px}.stat{grid-template-columns:90px 1fr 70px}.wk{grid-template-columns:30px 1fr}.dlg{grid-template-columns:1fr}.hud{padding:8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
