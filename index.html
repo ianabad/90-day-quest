@@ -1192,7 +1192,7 @@ function cutInfo(){
  var vids=SKD?SKL.filter(function(x){return !!S.skool.w[x.k];}).length:0;
  return {tier:L.i,eq:activeEquip(own),look:heroLook(),xp:xp,level:L.i+1,name:L.name,bosses:b,workouts:workouts(),days:activeDays(90),videos:vids};
 }
-function cutStats(i){return "Level "+i.level+", "+i.name+". "+i.xp+" XP. Bosses beaten: "+i.bosses+" of 13. Workouts: "+i.workouts+". Active days: "+i.days+"."+(i.videos?" Videos watched: "+i.videos+".":"");}
+function cutStats(i){return "Level "+i.level+", "+i.name+"."+(i.xp?" "+i.xp+" XP.":"")+(i.bosses?" Bosses beaten: "+i.bosses+(i.bosses===13?" of 13":"")+".":"")+(i.workouts?" Workouts: "+i.workouts+".":"")+(i.days?" Active days: "+i.days+".":"")+(i.videos?" Videos watched: "+i.videos+".":"");}
 var ROBES=["#c0502e","#3f7ad0","#4f8a4a","#7a55c8","#b08a4a"];
 function cutScenes(id,info){
  if(id==="open")return [
@@ -1205,9 +1205,9 @@ function cutScenes(id,info){
  ];
  if(id==="mid")return [
   {d:6000,cap:"Stone by stone, the gap closed.",draw:function(c,p,fr){cutSky(c,"#3f7ad0","#cfe6ff");cutOrb(c,20,12,false);drawCloud(c,Math.round(fr*.5%220-20),18,"#ffffff",.8);cutWall(c,0,192,90,8,{rise:.55+p*.6,crown:p>.8});cutGround(c,90);for(var i=0;i<6;i++){var x=14+i*31;cutPerson(c,x,100,ROBES[i%5],fr+i*3,false);if((fr+i*3)%8<4){c.fillStyle="#c8d0d8";c.fillRect(x+6,92,3,2);}}}},
-  {d:6000,cap:"The gates are hung, and tonight they swing shut.",draw:function(c,p,fr,info){cutSky(c,"#241f4a","#d9774a");cutWall(c,0,66,92,9,{crown:true});cutWall(c,126,192,92,9,{crown:true});cutGate(c,76,92,Math.min(1,p*1.3),fr);cutGround(c,92);cutDust(c,96,92,p>.7?(p-.7)*3:0,fr);cutHero(c,40,106,2,fr,info);}},
   {d:8000,cap:"Four times a message came: meet us in the valley at Ono. Just a friendly talk.",draw:function(c,p,fr,info){cutSky(c,"#10142c","#5a3a5a");cutStars(c,fr);cutWall(c,0,80,92,8,{crown:true});cutGround(c,92);cutHero(c,38,52,1,fr,info);drawBoss(c,134,58+(fr%6<3?0:1),3,5,false,false);for(var i=0;i<4;i++){var k=p*5-i;if(k<=0||k>1.6)continue;var lx=132-k*52,ly=50-Math.sin(Math.min(1,k/1.6)*Math.PI)*24;c.fillStyle="#efe3c2";c.fillRect(Math.round(lx),Math.round(ly),9,6);c.fillStyle="#c0392b";c.fillRect(Math.round(lx)+3,Math.round(ly)+2,3,2);}}},
   {d:7000,cap:"Four times you answered: I am doing important work, and I cannot come down.",draw:function(c,p,fr,info){cutSky(c,"#1a2050","#8a5a6a");cutStars(c,fr);cutWall(c,0,120,100,9,{crown:true});cutGround(c,100);cutHero(c,52,56,2,fr,info);if(p<.85){c.globalAlpha=Math.max(0,1-p*1.2);drawBoss(c,138+Math.round(p*30),66,3,5,false,false);c.globalAlpha=1;}}},
+  {d:6000,cap:"The gates are hung, and tonight they swing shut.",draw:function(c,p,fr,info){cutSky(c,"#241f4a","#d9774a");cutWall(c,0,66,92,9,{crown:true});cutWall(c,126,192,92,9,{crown:true});cutGate(c,76,92,Math.min(1,p*1.3),fr);cutGround(c,92);cutDust(c,96,92,p>.7?(p-.7)*3:0,fr);cutHero(c,40,106,2,fr,info);}},
   {d:7000,cap:"Finishing and keeping are two different jobs. The second is quieter, and longer.",draw:function(c,p,fr){cutSky(c,"#05081a","#1c2a55");cutStars(c,fr);cutOrb(c,152,12,true);cutWall(c,0,192,92,8,{crown:true});cutGround(c,92);for(var i=0;i<4;i++){var x=18+i*46+Math.round(Math.sin((fr+i*11)/14)*9);cutPerson(c,x,52,"#7c8794",fr,true);cutTorch(c,x+7,40,fr+i);}}},
   {d:8000,title:"Halfway",cap:"So far. "+cutStats(info),draw:function(c,p,fr,info){cutSky(c,"#2a3a7a","#f2a65a");cutOrb(c,148,44-Math.round(p*20),false);cutWall(c,0,192,88,6,{crown:true});cutGround(c,88);cutHero(c,96,104,3,fr,info);}}
  ];
