@@ -106,6 +106,13 @@ td input{width:70px}
 .pl li.skv{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .skv a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
 .skool .row{flex-wrap:wrap}
+.ov.cutov{background:#05070d;z-index:50;padding:10px}
+.cutbox{width:100%;max-width:760px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;text-align:center;color:#eef2fa}
+.cutbox canvas{width:100%;height:auto;aspect-ratio:16/9;border:3px solid #3a4a6a;cursor:pointer;image-rendering:pixelated;image-rendering:crisp-edges}
+.cutbox #cutcap{min-height:4.5em;margin:0;font-size:17px;line-height:1.5}
+.cutbox .row{justify-content:center;align-items:center;gap:12px}
+.cutbox .btn.ghost{color:#eef2fa}
+.cutbox .note,.cutbox .eyebrow{color:#aab6d0}
 .badge{display:inline-block;background:var(--shepbg);color:var(--shep);font-weight:700;font-size:11px;padding:0 6px}
 .pl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 /* dialogue */
@@ -645,7 +652,7 @@ var SCH_DEF=[
 function fresh(){
  var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
  while(sc.length<5)sc.push("School "+(sc.length+1));
- return {v:2,start:defaultStart(),saved:0,gaps:[],care:[],todos:[],todoDone:{},seenCh:{},skool:{w:{},a:{},n:{},top:[],skip:{},mins:20},hero:{name:"",hair:0,skin:1},currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
+ return {v:2,start:defaultStart(),saved:0,gaps:[],care:[],todos:[],todoDone:{},seenCh:{},cuts:{},skool:{w:{},a:{},n:{},top:[],skip:{},mins:20},hero:{name:"",hair:0,skin:1},currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
 }
 function fixup(o){
  if(typeof o.currentBook!=="string")o.currentBook="";
@@ -659,6 +666,7 @@ function fixup(o){
  o.care=Array.isArray(o.care)?o.care:[];
  o.todos=Array.isArray(o.todos)?o.todos.filter(function(t){return t&&typeof t.t==="string"&&t.id;}):[];
  o.seenCh=o.seenCh&&typeof o.seenCh==="object"?o.seenCh:{};
+ o.cuts=o.cuts&&typeof o.cuts==="object"?o.cuts:{};
  if(!o.todoDone||typeof o.todoDone!=="object"||Array.isArray(o.todoDone))o.todoDone={};
  if(!Object.keys(o.todoDone).length){o.todos.forEach(function(t){if(t.done)o.todoDone[t.done]=(o.todoDone[t.done]||0)+1;});}
  Object.keys(o.todoDone).forEach(function(k){var v=+o.todoDone[k];if(!(v>0))delete o.todoDone[k];else o.todoDone[k]=Math.floor(v);});
@@ -687,6 +695,8 @@ var S=load();
 var bootSaved=S.saved||0; // when this device last saved, before this visit's taps
 var syncHook=null;
 function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(syncHook)syncHook();}
+/* for "already seen" flags: keep them without making this device look newer than the account */
+function saveQuiet(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(syncHook)syncHook();}
 
 /* ---------- days ---------- */
 var DAYS=[],CHAPTER_DAYS=[];
@@ -994,7 +1004,7 @@ function tweenXp(from,to){
 function maybeChapterCard(){
  var d=DAYS[curDay()-1];if(!d||todayIdx()<1)return;
  var w=d.w;if(S.seenCh[w])return;
- S.seenCh[w]=1;save();
+ S.seenCh[w]=1;saveQuiet();
  var W=WEEKS[w],first=(W.st.p.match(/[^.!?]+[.!?]+/)||[W.st.p])[0].trim();
  ui.queue.push({k:"Chapter "+(w+1),t:W.st.t,b:first,x:"Boss this week: "+W.boss.n});
  showOverlay();
@@ -1128,6 +1138,131 @@ function viewSkool(){
  });
  return h+(last?'</div>':'');
 }
+/* ---------- cutscenes: the opening, the midpoint and the ending, drawn live on a canvas ---------- */
+var CUTW=192,CUTH=108,CUT=null;
+var CUTS=[["open",1,"The opening"],["mid",45,"The midpoint"],["end",90,"The ending"]];
+function cutSky(c,top,bot){for(var i=0;i<9;i++){c.fillStyle=lerpHex(top,bot,i/8);c.fillRect(0,i*10,CUTW,10);}c.fillStyle=bot;c.fillRect(0,90,CUTW,18);}
+function cutStars(c,fr){c.fillStyle="#ffffff";for(var i=0;i<34;i++)if(((fr>>2)+i)%7<5)c.fillRect((i*53)%CUTW,(i*31)%52,1,1);}
+function cutOrb(c,x,y,moon){c.globalAlpha=.25;c.fillStyle=moon?"#cfd8ee":"#ffe27a";c.fillRect(x-3,y-3,16,16);c.globalAlpha=1;c.fillStyle=moon?"#e8edf4":"#ffd34d";c.fillRect(x,y,10,10);if(moon){c.fillStyle="#bcc6d8";c.fillRect(x+2,y+3,3,3);c.fillRect(x+6,y+6,2,2);}}
+function cutGround(c,y,col){c.fillStyle=col||"#2b3a2a";c.fillRect(0,y,CUTW,CUTH-y);c.fillStyle="#3b4f37";c.fillRect(0,y,CUTW,2);}
+function cutBrick(c,x,y,i){c.fillStyle=i%3===0?"#7a5a40":i%3===1?"#8a6a4c":"#96775a";c.fillRect(Math.round(x),Math.round(y),9,4);}
+/* a wall of bricks; fall (0..1) drops them one by one, rise (0..1) builds them one by one */
+function cutWall(c,x0,x1,base,rows,o){
+ o=o||{};var r,x,i=0,total=rows*Math.ceil((x1-x0)/10),ox;
+ for(r=0;r<rows;r++)for(x=x0,ox=(r%2)*5;x<x1;x+=10,i++){
+  var bx=x+ox,by=base-(r+1)*5,order=((i*37)%total)/total;
+  if(o.rise!==undefined){var up=(o.rise*1.25-(r/rows)*.9-((i*17)%10)/40)*6;if(up<=0)continue;if(up<1)by-=(1-up)*40;}
+  if(o.fall!==undefined&&r>0){var k=o.fall*1.6-order-(rows-r)/rows*.25;if(k>0){by=Math.min(base-4-((i*7)%3),by+k*k*220);bx+=((i%5)-2)*Math.min(k,.5)*14;}}
+  cutBrick(c,bx,by,i);
+ }
+ if(o.towers){[x0+2,x1-16].forEach(function(tx){c.fillStyle="#6b4f38";c.fillRect(tx,base-rows*5-14,14,rows*5+14);for(var k=0;k<3;k++)c.fillRect(tx+k*5,base-rows*5-18,4,4);c.fillStyle="#2a1f16";c.fillRect(tx+5,base-rows*5-8,4,5);});}
+ else if(o.crown){c.fillStyle="#8a6a4c";for(x=x0;x<x1;x+=12)c.fillRect(x,base-rows*5-4,7,4);}
+}
+function cutRubble(c,base,n,seed){for(var i=0;i<n;i++){var x=(i*47+seed)%CUTW,h=1+(i*13)%4;c.fillStyle=i%2?"#7a5a40":"#5f4632";c.fillRect(x,base-h,5+(i%4),h);}}
+function cutDust(c,x,y,p,fr){if(p<=0||p>=1)return;c.globalAlpha=.5*(1-p);c.fillStyle="#c9b79c";for(var i=0;i<14;i++)c.fillRect(x+((i*29+fr*3)%70)-35,y-((i*11+fr)%20)*p*2,4,3);c.globalAlpha=1;}
+function cutFire(c,x,y,fr){c.globalAlpha=.18;c.fillStyle="#ffb347";c.fillRect(x-14,y-18,34,22);c.globalAlpha=1;c.fillStyle="#6b4f38";c.fillRect(x-2,y,10,2);var f=fr%3;c.fillStyle="#ff7a2b";c.fillRect(x,y-4-f,6,4+f);c.fillStyle="#ffd34d";c.fillRect(x+2,y-3-((fr+1)%3),2,3);}
+function cutTorch(c,x,y,fr){c.fillStyle="#6b4f38";c.fillRect(x,y,2,7);c.globalAlpha=.2;c.fillStyle="#ffb347";c.fillRect(x-4,y-7,10,9);c.globalAlpha=1;c.fillStyle=fr%4<2?"#ffd34d":"#ff8a2b";c.fillRect(x,y-3,2,3);}
+/* a small townsperson; y is where the feet are */
+function cutPerson(c,x,y,robe,fr,walk,hair){
+ var s=walk?((fr>>1)%2):0;x=Math.round(x);
+ c.fillStyle=hair||"#3a2a1a";c.fillRect(x,y-14,4,2);c.fillStyle="#e8bf94";c.fillRect(x,y-12,4,3);
+ c.fillStyle=robe;c.fillRect(x-1,y-9,6,6);c.fillStyle="#2b2018";c.fillRect(x+(s?-1:0),y-3,2,3);c.fillRect(x+(s?3:2),y-3,2,3);
+}
+/* the same townsperson at double size, to stand beside the hero in close shots */
+function cutBig(c,x,y,robe,fr,walk,hair){c.save();c.translate(Math.round(x),y);c.scale(2,2);cutPerson(c,0,0,robe,fr,walk,hair);c.restore();}
+function cutHero(c,x,y,sc,fr,info){drawHero(c,x-Math.floor(CW/2)*sc,y-CH*sc,sc,info.tier,info.eq,fr>>2,0,info.look);}
+function cutPortrait(c,key,x,y,fr,talk){
+ var n=NPC[key],pal={h:n.h,s:n.s,e:n.e,m:n.m,c:n.c};c.fillStyle="#e8edf4";c.fillRect(x-1,y-1,26,26);c.fillStyle=n.bg;c.fillRect(x,y,24,24);
+ drawGrid(c,PORT,pal,x,y,2);if(talk&&fr%4<2){c.fillStyle=n.m;c.fillRect(x+10,y+14,4,2);}
+}
+function cutGate(c,x,base,shut,fr){
+ c.fillStyle="#6b4f38";c.fillRect(x-8,base-48,8,48);c.fillRect(x+40,base-48,8,48);c.fillRect(x-8,base-54,56,8);
+ c.fillStyle="#1a1410";c.fillRect(x,base-46,40,46);
+ var w=Math.round(4+16*shut);c.fillStyle="#9a6b3a";c.fillRect(x,base-46,w,46);c.fillRect(x+40-w,base-46,w,46);
+ c.fillStyle="#5a3c20";for(var i=0;i<4;i++){c.fillRect(x,base-42+i*12,w,2);c.fillRect(x+40-w,base-42+i*12,w,2);}
+ cutTorch(c,x-5,base-30,fr);cutTorch(c,x+43,base-30,fr+2);
+}
+function cutFireworks(c,fr,t){
+ var cols=["#ffd34d","#3fd0aa","#ff7a59","#7aa7ff","#ffffff"],i,k;
+ for(i=0;i<5;i++){var ph=(fr+i*9)%34,cx=18+(i*43)%160,cy=14+(i*17)%30;if(ph<5){c.fillStyle="#ffffff";c.fillRect(cx,cy+(5-ph)*8,1,4);continue;}var r=(ph-5)*.9;c.globalAlpha=Math.max(0,1-r/24);c.fillStyle=cols[i];for(k=0;k<12;k++){var a=k*Math.PI/6;c.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r+r*r/90),2,2);}c.globalAlpha=1;}
+}
+function cutNotes(c,fr,x,y){c.fillStyle="#fff2c0";for(var i=0;i<6;i++){var ph=(fr+i*7)%36,nx=x+((i*23)%60)-30+Math.sin((fr+i*5)/4)*3,ny=y-ph;c.globalAlpha=1-ph/36;c.fillRect(Math.round(nx),Math.round(ny),3,2);c.fillRect(Math.round(nx)+2,Math.round(ny)-5,1,5);}c.globalAlpha=1;}
+function cutInfo(){
+ var own=owned(),xp=totalXP(),L=level(xp),b=0,w;for(w=0;w<13;w++)if(defeated(w))b++;
+ var vids=SKD?SKL.filter(function(x){return !!S.skool.w[x.k];}).length:0;
+ return {tier:L.i,eq:activeEquip(own),look:heroLook(),xp:xp,level:L.i+1,name:L.name,bosses:b,workouts:workouts(),days:activeDays(90),videos:vids};
+}
+function cutStats(i){return "Level "+i.level+", "+i.name+". "+i.xp+" XP. Bosses beaten: "+i.bosses+" of 13. Workouts: "+i.workouts+". Active days: "+i.days+"."+(i.videos?" Videos watched: "+i.videos+".":"");}
+var ROBES=["#c0502e","#3f7ad0","#4f8a4a","#7a55c8","#b08a4a"];
+function cutScenes(id,info){
+ if(id==="open")return [
+  {d:6000,cap:"Ashenford was once a city no army could take.",draw:function(c,p,fr){cutSky(c,"#2a2f6a","#f2a65a");cutOrb(c,150,50-Math.round(p*8),false);for(var i=0;i<3;i++)drawCloud(c,Math.round((fr*.4+i*80)%220-20),12+i*9,"#ffd9b0",.5);cutWall(c,10-Math.round(p*6),184-Math.round(p*6),90,8,{towers:true});cutGround(c,90);for(i=0;i<5;i++)cutPerson(c,30+i*32+Math.sin((fr+i*9)/12)*8,100,ROBES[i],fr,true);}},
+  {d:6500,cap:"Then the wall came down, and its people stopped looking up.",draw:function(c,p,fr){var sh=p>.15&&p<.75?((fr%2)*2-1):0;cutSky(c,"#1b1f3a","#7a4a4a");c.save();c.translate(sh,0);cutWall(c,-10,210,90,8,{fall:p});cutGround(c,90);cutDust(c,60,88,p,fr);cutDust(c,140,88,p*.9,fr+9);for(var i=0;i<4;i++)cutPerson(c,40+i*36,102,"#4a4a55",fr,false);c.restore();}},
+  {d:7000,cap:"Far away, a traveler finds you with the news.",draw:function(c,p,fr,info){cutSky(c,"#070b1c","#1c2a55");cutStars(c,fr);cutOrb(c,160,10,true);cutGround(c,86);cutFire(c,84,92,fr);cutHero(c,56,96,2,fr,info);var x=200-Math.min(1,p*1.7)*84;cutBig(c,x,96,"#2c5a36",fr,p<.58,"#3f7a4a");if(p>.55)cutPortrait(c,"hana",150,16,fr,p<.92);}},
+  {d:7000,cap:"You pray until the lamp burns low. Tonight, prayer is the work.",draw:function(c,p,fr,info){cutSky(c,"#05081a","#141f42");cutStars(c,fr);cutGround(c,86,"#1f2a1f");var h=Math.round(9-p*7);c.globalAlpha=.3*(1-p*.6);c.fillStyle="#ffd34d";c.fillRect(104,70,30,26);c.globalAlpha=1;c.fillStyle="#b08a4a";c.fillRect(114,90,10,5);c.fillStyle=fr%4<2?"#ffd34d":"#ff8a2b";c.fillRect(118,90-h,2,h);cutHero(c,80,96,2,0,info);}},
+  {d:7000,cap:"By moonlight you walk the broken wall and count the damage.",draw:function(c,p,fr,info){cutSky(c,"#0b1230","#243a73");cutStars(c,fr);cutOrb(c,24,12,true);cutWall(c,0,50,84,5);cutWall(c,80,110,84,2);cutWall(c,150,192,84,4);cutGround(c,84);cutRubble(c,94,34,7);var x=14+p*150;cutHero(c,Math.round(x),102,2,fr,info);cutTorch(c,Math.round(x)+16,80,fr);}},
+  {d:7000,title:"Ashenford",cap:"You have 90 days. Every quest you finish is a stone on the wall.",draw:function(c,p,fr,info){cutSky(c,"#3a4a8a","#ffc37a");cutOrb(c,91,70-Math.round(p*34),false);cutWall(c,40,192,90,4,{rise:p});cutGround(c,90);cutRubble(c,102,12,3);cutHero(c,24,102,2,fr,info);}}
+ ];
+ if(id==="mid")return [
+  {d:6000,cap:"Stone by stone, the gap closed.",draw:function(c,p,fr){cutSky(c,"#3f7ad0","#cfe6ff");cutOrb(c,20,12,false);drawCloud(c,Math.round(fr*.5%220-20),18,"#ffffff",.8);cutWall(c,0,192,90,8,{rise:.55+p*.6,crown:p>.8});cutGround(c,90);for(var i=0;i<6;i++){var x=14+i*31;cutPerson(c,x,100,ROBES[i%5],fr+i*3,false);if((fr+i*3)%8<4){c.fillStyle="#c8d0d8";c.fillRect(x+6,92,3,2);}}}},
+  {d:6000,cap:"The gates are hung, and tonight they swing shut.",draw:function(c,p,fr,info){cutSky(c,"#241f4a","#d9774a");cutWall(c,0,66,92,9,{crown:true});cutWall(c,126,192,92,9,{crown:true});cutGate(c,76,92,Math.min(1,p*1.3),fr);cutGround(c,92);cutDust(c,96,92,p>.7?(p-.7)*3:0,fr);cutHero(c,40,106,2,fr,info);}},
+  {d:8000,cap:"Four times a message came: meet us in the valley at Ono. Just a friendly talk.",draw:function(c,p,fr,info){cutSky(c,"#10142c","#5a3a5a");cutStars(c,fr);cutWall(c,0,80,92,8,{crown:true});cutGround(c,92);cutHero(c,38,52,1,fr,info);drawBoss(c,134,58+(fr%6<3?0:1),3,5,false,false);for(var i=0;i<4;i++){var k=p*5-i;if(k<=0||k>1.6)continue;var lx=132-k*52,ly=50-Math.sin(Math.min(1,k/1.6)*Math.PI)*24;c.fillStyle="#efe3c2";c.fillRect(Math.round(lx),Math.round(ly),9,6);c.fillStyle="#c0392b";c.fillRect(Math.round(lx)+3,Math.round(ly)+2,3,2);}}},
+  {d:7000,cap:"Four times you answered: I am doing important work, and I cannot come down.",draw:function(c,p,fr,info){cutSky(c,"#1a2050","#8a5a6a");cutStars(c,fr);cutWall(c,0,120,100,9,{crown:true});cutGround(c,100);cutHero(c,52,56,2,fr,info);if(p<.85){c.globalAlpha=Math.max(0,1-p*1.2);drawBoss(c,138+Math.round(p*30),66,3,5,false,false);c.globalAlpha=1;}}},
+  {d:7000,cap:"Finishing and keeping are two different jobs. The second is quieter, and longer.",draw:function(c,p,fr){cutSky(c,"#05081a","#1c2a55");cutStars(c,fr);cutOrb(c,152,12,true);cutWall(c,0,192,92,8,{crown:true});cutGround(c,92);for(var i=0;i<4;i++){var x=18+i*46+Math.round(Math.sin((fr+i*11)/14)*9);cutPerson(c,x,52,"#7c8794",fr,true);cutTorch(c,x+7,40,fr+i);}}},
+  {d:8000,title:"Halfway",cap:"So far. "+cutStats(info),draw:function(c,p,fr,info){cutSky(c,"#2a3a7a","#f2a65a");cutOrb(c,148,44-Math.round(p*20),false);cutWall(c,0,192,88,6,{crown:true});cutGround(c,88);cutHero(c,96,104,3,fr,info);}}
+ ];
+ return [
+  {d:6500,cap:"The day of dedication. Two great choirs climb the wall.",draw:function(c,p,fr){cutSky(c,"#4a6ad0","#ffe3a6");cutOrb(c,91,8,false);cutWall(c,0,192,92,9,{crown:true});cutGround(c,92);for(var i=0;i<5;i++){cutPerson(c,-10+p*66-i*11,43,ROBES[i],fr+i,true);cutPerson(c,198-p*66+i*11,43,ROBES[(i+2)%5],fr+i,true);}cutNotes(c,fr,48,32);cutNotes(c,fr+11,144,32);}},
+  {d:6500,cap:"They walk in opposite directions, singing, until they meet at the house of God.",draw:function(c,p,fr){cutSky(c,"#5a6ac0","#ffd9a0");c.fillStyle="#efe3c2";c.fillRect(72,18,48,30);c.fillStyle="#f2c230";c.fillRect(68,14,56,5);c.fillRect(92,7,8,7);c.fillStyle="#5a3c20";c.fillRect(90,32,12,16);cutWall(c,0,192,92,9,{crown:true});cutGround(c,92);for(var i=0;i<6;i++){var x=Math.min(84-i*12,i*-12+20+p*90);cutPerson(c,x,45,ROBES[i%5],fr+i,x<84-i*12);cutPerson(c,188-x,45,ROBES[(i+2)%5],fr+i,x<84-i*12);}cutNotes(c,fr,96,40);}},
+  {d:6500,cap:"The sound carries a long way. Celebration is part of the work.",draw:function(c,p,fr,info){cutSky(c,"#0b1230","#4a2a6a");cutStars(c,fr);cutFireworks(c,fr,p);cutWall(c,0,192,92,6,{towers:true});cutGround(c,92);for(var i=0;i<7;i++)cutPerson(c,14+i*27,104-((fr+i*3)%8<4?3:0),ROBES[i%5],fr,false);cutHero(c,96,62,1,fr,info);}},
+  {d:7000,cap:"Old habits try to creep back. You clean house and set the guard again.",draw:function(c,p,fr,info){cutSky(c,"#241a14","#5a3f2a");c.fillStyle="#3a2a1c";c.fillRect(0,84,192,24);for(var i=0;i<5;i++){c.fillStyle=i%2?"#8a6a4c":"#9a6b3a";c.fillRect(20+i*26,66-(i%2)*8,18,18+(i%2)*8);}c.globalAlpha=1-p;c.fillStyle="#8a8a8a";for(i=0;i<60;i++)c.fillRect((i*37)%192,70+(i*13)%30,2,1);c.globalAlpha=1;var x=24+p*120;cutHero(c,Math.round(x),102,2,fr,info);cutBig(c,172,102,"#7c8794",fr,false);cutTorch(c,186,78,fr);}},
+  {d:9000,title:"Your road",cap:cutStats(info),draw:function(c,p,fr,info){cutSky(c,"#2a3a7a","#ffc37a");cutWall(c,0,192,86,6,{crown:true});cutGround(c,86);cutHero(c,96,104,3,fr,info);if(p>.3)cutFireworks(c,fr,p);}},
+  {d:9000,title:"The wall stands",cap:EPILOGUE,draw:function(c,p,fr,info){cutSky(c,lerpHex("#2a2f6a","#7aa7ff",p),lerpHex("#d9774a","#ffe9b8",p));cutOrb(c,91,56-Math.round(p*42),false);cutWall(c,6,186,90,8,{towers:true});cutGround(c,90);cutHero(c,96,104,2,fr,info);}}
+ ];
+}
+function cutDraw(){
+ var cv=document.getElementById("cvCut");if(!cv||!CUT||!cv.getContext)return;
+ var c=cv.getContext("2d"),s=CUT.shots[CUT.i],p=CUT.still?1:Math.min(1,CUT.ms/s.d);
+ c.imageSmoothingEnabled=false;c.clearRect(0,0,CUTW,CUTH);s.draw(c,p,CUT.still?20:CUT.fr,CUT.info);
+ if(!CUT.still&&CUT.ms<500){c.globalAlpha=1-CUT.ms/500;c.fillStyle="#000000";c.fillRect(0,0,CUTW,CUTH);c.globalAlpha=1;}
+}
+function cutShow(){
+ var s=CUT.shots[CUT.i],last=CUT.i===CUT.shots.length-1,set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+ CUT.ms=0;
+ set("cuttitle",s.title||CUT.label);set("cutcap",s.cap);set("cutcount",(CUT.i+1)+" of "+CUT.shots.length);set("cutnext",last?"Continue":"Next");
+ cutDraw();
+}
+function playCut(id){
+ var host=document.getElementById("ovhost"),meta=CUTS.filter(function(x){return x[0]===id;})[0];if(!host||!meta)return;
+ cutStop();
+ var info=cutInfo();
+ host.innerHTML='<div class="ov cutov" role="dialog" aria-modal="true" aria-labelledby="cuttitle"><div class="cutbox"><p class="eyebrow" id="cuttitle"></p><canvas class="px" id="cvCut" width="'+CUTW+'" height="'+CUTH+'" data-act="cutNext" aria-hidden="true"></canvas><p id="cutcap" aria-live="polite"></p><div class="row"><span class="note" id="cutcount"></span><button class="btn ghost" data-act="ovclose">Skip</button><button class="btn pri" id="cutnext" data-act="cutNext">Next</button></div></div></div>';
+ CUT={id:id,label:meta[2],shots:cutScenes(id,info),info:info,i:0,ms:0,fr:0,still:!fxOn(),timer:null};
+ cutShow();
+ if(!CUT.still)CUT.timer=setInterval(cutTick,90);
+ var b=document.getElementById("cutnext");if(b&&b.focus)b.focus();
+}
+function cutTick(){
+ if(!CUT)return;CUT.fr++;CUT.ms+=90;
+ if(CUT.ms>CUT.shots[CUT.i].d+1800&&CUT.i<CUT.shots.length-1){CUT.i++;cutShow();return;}
+ cutDraw();
+}
+function cutNext(){if(!CUT)return;if(CUT.i<CUT.shots.length-1){CUT.i++;cutShow();}else closeOverlay();}
+function cutStop(){if(CUT){if(CUT.timer)clearInterval(CUT.timer);CUT=null;}}
+function cutUnlocked(id){var t=todayIdx();return CUTS.some(function(x){return x[0]===id&&t>=x[1];});}
+/* on opening the app: play the newest scene that has unlocked and not been seen */
+function maybeCutscene(){
+ var open=CUTS.filter(function(x){return cutUnlocked(x[0]);}),unseen=open.filter(function(x){return !S.cuts[x[0]];});
+ if(!unseen.length)return;
+ var newest=open[open.length-1][0];if(S.cuts[newest])return;
+ open.forEach(function(x){S.cuts[x[0]]=1;});saveQuiet();
+ ui.queue.push({cut:newest});showOverlay();
+}
+function cutCard(){
+ return '<div class="card"><h3>Cutscenes</h3><div class="row">'+CUTS.map(function(x){
+  return cutUnlocked(x[0])||x[0]==="open"?'<button class="btn" data-act="cutPlay" data-id="'+x[0]+'">Watch '+x[2].toLowerCase()+'</button>':'<span class="chip">'+x[2]+' unlocks on day '+x[1]+'</span>';
+ }).join("")+'</div></div>';
+}
 function datesBanner(d){
  var t=todayIdx(),h="",rest=restWeekNow(),st=ds(d.n);
  if(rest)h+='<div class="card"><h3>Rest week</h3><p>The plan is paused. Day '+rest.day+' starts on '+esc(fmtDate(rest.until))+'. Nothing is due until then.</p><p class="note">To undo a pause, open Settings and look under Dates.</p></div>';
@@ -1226,7 +1361,7 @@ function activeDays(upto){var c=0;for(var n=1;n<=Math.min(90,upto);n++){if(anyAc
 function freshStart(){
  var keep={};
  Object.keys(S.days).forEach(function(k){var d=S.days[k];if(d&&d.studyNotes)keep[k]={m:0,p:0,k:0,t:[0,0,0,0,0],f:0,studyNotes:d.studyNotes};});
- S.days=keep;S.weeks={};S.talk={};S.choice={};
+ S.days=keep;S.weeks={};S.talk={};S.choice={};S.cuts={};
 }
 function startFromToday(mode){
  S.start=defaultStart();S.startChosen=true;S.gaps=[];
@@ -1687,6 +1822,7 @@ function viewHero(){
 }
 function viewStory(){
  var t=todayIdx(),h='<div class="card"><h2>Chronicle</h2><p class="note">Chapters unlock each Monday. These are my own paraphrases, loosely drawn from Nehemiah. Read the real chapter for the real thing.</p></div>';
+ h+=cutCard();
  h+='<section class="story"><span class="chip">Prologue</span><h3>Ashenford</h3><p class="tx">'+esc(PROLOGUE)+'</p></section>';
  WEEKS.forEach(function(W,w){
   var firstDay=CHAPTER_DAYS[w][0].n;
@@ -1818,12 +1954,13 @@ function confetti(){
 function showOverlay(){
  var host=document.getElementById("ovhost");if(host.firstChild||!ui.queue.length)return;
  var o=ui.queue.shift();
+ if(o.cut){playCut(o.cut);return;}
  host.innerHTML='<div class="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="ovc"><p class="eyebrow">'+esc(o.k)+'</p><canvas class="px" id="cvOv" width="'+CW+'" height="'+CH+'" style="width:'+CW*4+'px;height:'+CH*4+'px"></canvas><h2 id="ovt">'+esc(o.t)+'</h2><p>'+esc(o.b)+'</p>'+(o.x?'<p class="note">'+esc(o.x)+'</p>':'')+
   '<div class="row">'+(o.eq?'<button class="btn pri" data-act="equipnow" data-id="'+esc(o.eq)+'">Equip it</button>':'')+'<button class="btn'+(o.eq?'':' pri')+'" id="ovx" data-act="ovclose">Continue</button></div></div></div>';
  var c=document.getElementById("cvOv");if(c)drawHeroCanvas(c,1,{tier:ui.hero.tier,eq:ui.hero.eq,look:ui.hero.look,frame:0,glow:6});
  document.getElementById("ovx").focus();confetti();
 }
-function closeOverlay(){document.getElementById("ovhost").innerHTML="";showOverlay();}
+function closeOverlay(){cutStop();document.getElementById("ovhost").innerHTML="";showOverlay();}
 function queueEvents(b,a){
  if(a.lv>b.lv){ui.glow=12;ui.queue.push({k:"Level up",t:"You are now "+LV[a.lv][1],b:"Level "+(a.lv+1)+" reached. Your outfit changed.",x:S.reward?"Your reward: "+S.reward:"Time to pick a reward."});}
  if(a.rank>b.rank)ui.queue.push({k:"Rank up",t:"Fitness rank "+RANKS[a.rank][1],b:"Your training is paying off.",x:""});
@@ -1855,6 +1992,7 @@ function tick(){
 document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.tagName==="DETAILS"&&t.id){var was=!!ui.open[t.id];ui.open[t.id]=t.open;if(t.open&&!was&&t.id.indexOf("sk-")===0)render(true);}},true);
 document.addEventListener("keydown",function(e){
  if(e.key==="Escape"&&document.getElementById("ovhost").firstChild)closeOverlay();
+ if(e.key==="ArrowRight"&&CUT)cutNext();
  if(e.key==="Enter"&&e.target&&(e.target.id==="tq-title"||e.target.id==="td-title")){var bt=document.querySelector(e.target.id==="tq-title"?'[data-act="tqAdd"]':'[data-act="tdAdd"]');if(bt)bt.click();}
 });
 document.addEventListener("click",function(e){
@@ -1870,6 +2008,8 @@ document.addEventListener("click",function(e){
  else if(a==="skMore"){ui.skExtra=(ui.skExtra||0)+1;render(true);}
  else if(a==="skNext"){var bc=b.getAttribute("data-cn");act(function(){skBump(bc);});toast("That course is next.");}
  else if(a==="skSkip"){var sc0=b.getAttribute("data-cn");act(function(){if(S.skool.skip[sc0])delete S.skool.skip[sc0];else{S.skool.skip[sc0]=1;S.skool.top=S.skool.top.filter(function(c){return c!==sc0;});}});}
+ else if(a==="cutPlay"){var cid=b.getAttribute("data-id");if(cid==="open"||cutUnlocked(cid)){ui.queue.unshift({cut:cid});showOverlay();}}
+ else if(a==="cutNext"){cutNext();}
  else if(a==="tdUndo"){var ud=b.getAttribute("data-id");act(function(){setTodoDone(ud,false);});}
  else if(a==="tdDel"){var xd=b.getAttribute("data-id");act(function(){S.todos=S.todos.filter(function(t){return t.id!==xd;});});}
  else if(a==="qlog"||a==="careAdd"){
@@ -2050,7 +2190,7 @@ async function initSync(){
   Sync.ready=true;syncHook=Sync.schedule;
   await push();
  }catch(e){setSync("local");}
- finally{maybeChapterCard();}
+ finally{maybeCutscene();maybeChapterCard();}
 }
 async function pullIfNewer(){
  if(!Sync.ready||Sync.busy||Sync.timer)return;
@@ -2060,7 +2200,7 @@ async function pullIfNewer(){
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pullIfNewer();});
 
 window.__q90={DAYS:DAYS,WEEKS:WEEKS,S:function(){return S;},setS:function(o){S=o;},load:load,sched:sched,dayCore:dayCore,dayMax:dayMax,weekMax:weekMax,bossHP:bossHP,weekDmg:weekDmg,defeated:defeated,totalXP:totalXP,level:level,workouts:workouts,rankOf:rankOf,ds:ds,streak:streak,owned:owned,activeEquip:activeEquip,LV:LV,
- sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,SKL:SKL,skToday:skToday,skQueue:skQueue,skWatch:skWatch,skAct:skAct,skXP:skXP,skPending:skPending,skForecast:skForecast,skPlanFor:skPlanFor,skFinish:skFinish,skBump:skBump,skNote:skNote,skoolCard:skoolCard,viewSkool:viewSkool,skRestReason:skRestReason,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
+ sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,SKL:SKL,skToday:skToday,skQueue:skQueue,skWatch:skWatch,skAct:skAct,skXP:skXP,skPending:skPending,skForecast:skForecast,skPlanFor:skPlanFor,skFinish:skFinish,skBump:skBump,playCut:playCut,cutScenes:cutScenes,cutInfo:cutInfo,cutNext:cutNext,cutUnlocked:cutUnlocked,maybeCutscene:maybeCutscene,cutCard:cutCard,CUT:function(){return CUT;},closeOverlay:closeOverlay,freshStart:freshStart,skNote:skNote,skoolCard:skoolCard,viewSkool:viewSkool,skRestReason:skRestReason,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
 render();
 window.addEventListener("resize",drawBackdrop);
 setTimeout(initSync,0);
