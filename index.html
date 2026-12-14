@@ -1061,6 +1061,12 @@ function skXP(){
  function sum(map,each){var by={},x=0;Object.keys(map).forEach(function(k){by[map[k]]=(by[map[k]]||0)+1;});Object.keys(by).forEach(function(d){x+=Math.min(by[d],4)*each;});return x;}
  return sum(S.skool.w,3)+sum(S.skool.a,6);
 }
+/* saved progress is one record with a size limit, so only the newest 150 notes are kept (ticks are never dropped) */
+function skNote(k,v){
+ if(!SKBY[k])return;
+ v=String(v||"").trim().slice(0,160);delete S.skool.n[k];if(v)S.skool.n[k]=v;
+ var keys=Object.keys(S.skool.n);if(keys.length>150)keys.slice(0,keys.length-150).forEach(function(x){delete S.skool.n[x];});
+}
 function skBump(cn){S.skool.top=[cn].concat(S.skool.top.filter(function(c){return c!==cn;}));delete S.skool.skip[cn];}
 function skLen(x){return x.min?x.min+" min":"length not listed";}
 function skActLine(x){
@@ -1931,7 +1937,7 @@ document.addEventListener("change",function(e){
  }
  else if(a==="skW"){var wk=el.getAttribute("data-k");act(function(){skWatch(wk,el.checked);if(el.checked&&ui.skExtra>0)ui.skExtra--;});}
  else if(a==="skA"){var ak=el.getAttribute("data-k");act(function(){skAct(ak,el.checked);});}
- else if(a==="skNote"){var nk=el.getAttribute("data-k"),nv=el.value.trim().slice(0,160);if(nv)S.skool.n[nk]=nv;else delete S.skool.n[nk];save();}
+ else if(a==="skNote"){skNote(el.getAttribute("data-k"),el.value);save();}
  else if(a==="skMins"){S.skool.mins=+el.value||20;save();render(true);}
  else if(a==="tdDone"){var td=el.getAttribute("data-id");act(function(){setTodoDone(td,el.checked);});}
  else if(a==="speak"){var sunDate=el.getAttribute("data-sun");if(el.checked)S.speak[sunDate]=true;else delete S.speak[sunDate];save();render(true);}
@@ -2054,7 +2060,7 @@ async function pullIfNewer(){
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pullIfNewer();});
 
 window.__q90={DAYS:DAYS,WEEKS:WEEKS,S:function(){return S;},setS:function(o){S=o;},load:load,sched:sched,dayCore:dayCore,dayMax:dayMax,weekMax:weekMax,bossHP:bossHP,weekDmg:weekDmg,defeated:defeated,totalXP:totalXP,level:level,workouts:workouts,rankOf:rankOf,ds:ds,streak:streak,owned:owned,activeEquip:activeEquip,LV:LV,
- sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,SKL:SKL,skToday:skToday,skQueue:skQueue,skWatch:skWatch,skAct:skAct,skXP:skXP,skPending:skPending,skForecast:skForecast,skPlanFor:skPlanFor,skFinish:skFinish,skBump:skBump,skoolCard:skoolCard,viewSkool:viewSkool,skRestReason:skRestReason,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
+ sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,SKL:SKL,skToday:skToday,skQueue:skQueue,skWatch:skWatch,skAct:skAct,skXP:skXP,skPending:skPending,skForecast:skForecast,skPlanFor:skPlanFor,skFinish:skFinish,skBump:skBump,skNote:skNote,skoolCard:skoolCard,viewSkool:viewSkool,skRestReason:skRestReason,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
 render();
 window.addEventListener("resize",drawBackdrop);
 setTimeout(initSync,0);
