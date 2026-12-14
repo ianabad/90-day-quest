@@ -109,6 +109,7 @@ td input{width:70px}
 .ov.cutov{background:#05070d;z-index:50;padding:10px}
 .cutbox{width:100%;max-width:760px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;text-align:center;color:#eef2fa}
 .cutbox canvas{width:100%;height:auto;aspect-ratio:16/9;border:3px solid #3a4a6a;cursor:pointer;border-radius:16px}
+.dlg .herobox{justify-self:start;align-self:start;line-height:0;overflow:hidden}
 .cutstage{position:relative}
 .cutgate{position:absolute;inset:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:rgba(5,7,13,.45);border-radius:16px}
 .cutgate[hidden]{display:none}
@@ -1248,6 +1249,9 @@ function cam(c,p,a,b){var e=ease(p),z=mix(a[0],b[0],e),x=mix(a[1],b[1],e),y=mix(
 function backdrop(c,t,mood,o){
  o=o||{};var night=mood==="night",dark=night||mood==="dusk"||mood==="storm";
  sky(c,640,360,mood);
+ if(mood==="room"){ /* indoors: beams and a warm lamp glow instead of sky */
+  for(var i=0;i<6;i++)box(c,i*128-24,-60,22,380,4,"rgba(28,16,10,.55)",null);box(c,-80,34,800,18,3,"#5a3a24",INK,2);halo(c,320,70,260,"255,196,110",.3);return;
+ }
  if(night){stars(c,640,170,t,80);moon(c,o.sx||540,o.sy||58,22);}
  else if(mood!=="storm")sun(c,o.sx||540,o.sy===undefined?70:o.sy,22);
  clouds(c,640,t,46,mood==="storm"?"#2e2a44":dark?"#4a5a98":"#ffffff",mood==="storm"?.85:dark?.45:.8);
@@ -1708,7 +1712,7 @@ function fig(c,x,y,h,o){
  c.save();c.translate(x,y);
  if(o.shadow!==false)oval(c,0,0,25*s,5*s,"rgba(10,5,20,.28)",null);
  c.scale(s*(o.flip?-1:1),s);c.translate(0,-bob);
- if(o.cape){var sw=Math.sin(t*3+ph)*3+(o.walk?7:0);c.beginPath();c.moveTo(-13,-51);c.quadraticCurveTo(-28-sw,-30,-27-sw,-7);c.quadraticCurveTo(-8,-13+Math.sin(t*4)*2,12,-8);c.lineTo(13,-51);c.closePath();paintPath(c,grad(c,0,-52,0,-8,[o.cape,shade(o.cape,.62)]),INK,2.4);}
+ if(o.cape){var sw=Math.sin(t*3+ph)*3+(o.walk?7:0);c.beginPath();c.moveTo(-13,-52);c.quadraticCurveTo(-32-sw,-32,-33-sw,-6);c.quadraticCurveTo(-4,-14+Math.sin(t*4)*3,28,-6);c.quadraticCurveTo(30,-32,13,-52);c.closePath();paintPath(c,grad(c,0,-52,0,-8,[o.cape,shade(o.cape,.62)]),INK,2.4);}
  if(o.hood){c.beginPath();c.moveTo(-23,-56);c.quadraticCurveTo(-30,-98,0,-96);c.quadraticCurveTo(30,-98,23,-56);c.closePath();paintPath(c,o.hood,INK,2.4);}
  if(o.hairStyle==="long")box(c,-22,-80,44,34,15,hair,INK,2.2);
  if(o.sit){limb(c,[-7,-24,-24,-12],pants,10);limb(c,[7,-24,24,-12],pants,10);oval(c,-26,-10,7,5,boot);oval(c,26,-10,7,5,boot);}
@@ -1875,7 +1879,7 @@ function wall(c,x0,x1,base,ht,o){
  for(r=0;r<rows;r++)for(x=x0-((r%2)*sw/2);x<x1;x+=sw,i++){
   var bx=Math.max(x,x0),bw=Math.min(x+sw,x1)-bx,by=base-(r+1)*sh,rot=0,order=((i*37)%total)/total;
   if(bw<6)continue;
-  if(o.rise!==undefined){var up=(o.rise*1.3-(r/rows)*.9-((i*17)%10)/34)*5;if(up<=0)continue;if(up<1)by-=(1-up)*(1-up)*150;}
+  if(o.rise!==undefined){var up=(o.rise*1.3-(r/rows)*.9-((i*17)%10)/34)*5;if(up<=0)continue;if(up<1){by-=(1-up)*(1-up)*54;}}
   if(o.fall!==undefined&&r>0){var k=o.fall*1.7-order*.7-(rows-r)/rows*.35;if(k>0){by=Math.min(base-sh*.8-((i*7)%3)*3,by+k*k*520);bx+=((i%5)-2)*Math.min(k,.6)*30;rot=((i%5)-2)*Math.min(k,.5)*.9;}}
   c.save();c.translate(bx+bw/2,by+sh/2);if(rot)c.rotate(rot);
   box(c,-bw/2+.8,-sh/2+.8,bw-1.6,sh-1.6,sh*.3,STONE[(i*7+r)%5],"rgba(70,45,35,.75)",1.6);
