@@ -1107,7 +1107,7 @@ function viewSkool(){
  if(!SKD)return '<div class="card"><p>No video list is loaded in this copy.</p></div>';
  var q=skQueue(),watched=SKL.filter(skSeen).length,acted=Object.keys(S.skool.a).filter(function(k){return SKBY[k];}).length;
  var mins=q.reduce(function(a,x){return a+x.m;},0),endAll=skFinish(q),ph=SKD.ph||{};
- var h='<div class="card"><h2>Skool Library</h2><p>'+watched+' of '+SKL.length+' videos watched. '+acted+' acted on here.</p><p class="note">'+skSummary()+' Everything left is about '+Math.round(mins/60)+' hours'+(endAll?', which ends around '+esc(endAll.toLocaleDateString(undefined,{month:"long",year:"numeric"}))+' at this pace':'')+'. Skip a course to shorten it.</p>'+
+ var h='<div class="card"><h2>Skool Library</h2><p>'+watched+' of '+SKL.length+' videos watched. '+acted+' acted on here.</p><p class="note">'+skSummary()+' Everything left is at least '+Math.round(mins/60)+' hours (some videos list no length)'+(endAll?', which ends around '+esc(endAll.toLocaleDateString(undefined,{month:"long",year:"numeric"}))+' at this pace':'')+'. Skip a course to shorten it.</p>'+
   '<div class="row"><label for="skm">Video minutes a day</label><select id="skm" data-act="skMins">'+[10,20,30,45].map(function(m){return '<option value="'+m+'"'+(skBudget()===m?" selected":"")+'>'+m+'</option>';}).join("")+'</select></div></div>';
  var fc=skForecast(7);
  h+='<div class="card"><h3>Coming up</h3>'+(fc.length?fc.map(function(f){return '<p><b>'+esc(fmtDate(f.date))+'</b></p>'+skPlain(f.items);}).join(""):'<p class="note">Nothing else queued.</p>')+'</div>';
@@ -1602,7 +1602,7 @@ function viewToday(){
  var minTiny=5+SESSION+2+5+3;
  h+='<div class="card"><div class="daybar"><div><h2>Day '+n+' · '+DOW[d.wd]+'</h2><p class="sub">'+fmtDate(dayDate(n))+' · Chapter '+(d.w+1)+': '+esc(W.st.t)+'</p></div>'+
   '<div class="row"><span class="chip">'+SEASONS[d.season]+'</span></div></div>'+
-  '<p>'+banner(d)+'</p><p class="note">About '+dayMins(d)+' minutes of quests today. On church days, count pastoral duties as part of your shift. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
+  '<p>'+banner(d)+'</p><p class="note">About '+dayMins(d)+' minutes of quests today'+(SKD&&!skRestReason(dayDate(n))?', plus about '+(skBudget()+10)+' for videos':'')+'. On church days, count pastoral duties as part of your shift. The time blocks are suggestions, so move them around. On a rough day, Minimum Day is about '+minTiny+' minutes.</p>'+
   (t<1?'<p class="note">Your start date is still ahead. Visit the Cleanse tab today.</p>':'')+
   (n!==Math.min(t,90)&&t>=1&&t<=90?'<div class="row"><button class="btn ghost" data-act="today">Back to today (day '+Math.min(t,90)+')</button></div>':'')+
   '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: show only the tiny versions</label></div>';
@@ -1713,9 +1713,9 @@ function viewScore(){
 }
 var LETGO=[
  ["AI Web Agency Blueprint","$9/month"],["AI Web Agency Bootcamp","$9/month"],
- ["Build Websites With AI ($27/month) or WP Odyssey ($29/month): cancel the one you open less","$27 to $29/month"],
+ ["Web design groups: keep one. If you study Build Websites With AI, check that WP Odyssey isn't still billing you",""],
  ["Upscale | AI Creative Club","$9/month"],["AI Money Club","$1/month"],
- ["Optional: Faceless YouTube HQ, because YouTube isn't part of these 90 days","$7/month"],
+ ["Faceless YouTube HQ: keep it only while you're really working through it","$7/month"],
  ["Turn off auto-renew on the annual plans (AI Employee Lab, Iron Recharge, AI Twin Society). Cancelling now won't refund this year.",""],
  ["Hide the free Skool groups you never open (eye icon on the Communities page)",""],
  ["Agree with yourself: no UGC, no SMMA, no new courses for 90 days. New ideas go in Ono Valley (the parking lot).",""]
