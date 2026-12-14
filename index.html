@@ -1224,9 +1224,9 @@ function voSay(who,text,done){
 }
 function voStop(){VO.tok++;clipStop();if(voOk()){try{window.speechSynthesis.cancel();}catch(e){}}}
 /* ----- recorded character voices ----- */
-/* vo/<key>.mp3 beside the page. A scene uses them only when it has every one of its lines,
-   so voices never switch half way; otherwise the device voice reads the whole scene. */
-var CLIP={buf:{},node:null};
+/* vo/<key>.mp3 beside the page, listed in vo/have.json. A line with a clip plays it;
+   any other line is read by the device voice. */
+var CLIP={buf:{},node:null,have:null};
 function voKey(s){var h=0x811c9dc5,i;for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h+(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24))>>>0;}return ("0000000"+h.toString(16)).slice(-8);}
 function lineKey(line){return voKey(line[0]+"|"+(line[2]||line[1]));}
 function clipStop(){var n=CLIP.node;CLIP.node=null;if(n){n.onended=null;try{n.stop();}catch(e){}}}
@@ -1238,16 +1238,25 @@ function clipLoad(key,done){
   if(q&&q["catch"])q["catch"](function(){});
  })["catch"](function(){done(false);});
 }
-/* done(true) only when every line of the scene has its clip; a slow network counts as no */
+/* which lines have been recorded, so nothing else is asked for */
+function clipList(done){
+ if(CLIP.have){done(CLIP.have);return;}
+ window.fetch("vo/have.json",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("no list");return r.json();}).then(function(list){
+  var m={};list.forEach(function(k){m[k]=1;});CLIP.have=m;done(m);
+ })["catch"](function(){done(null);});
+}
+/* fetch this scene's clips, then carry on; a slow network does not hold the scene */
 function clipScene(shots,done){
- var keys=[],left,all=true,over=false,timer=null;
- shots.forEach(function(s){s.lines.forEach(function(l){keys.push(lineKey(l));});});
- left=keys.length;
- function end(v){if(over)return;over=true;if(timer)clearTimeout(timer);done(v);}
- function one(ok){if(!ok)all=false;if(--left===0)end(all);}
- if(!left||!window.fetch){end(false);return;}
- keys.forEach(function(k){clipLoad(k,one);});
- if(!over)timer=setTimeout(function(){end(false);},4000);
+ var over=false,timer=null;
+ function end(){if(over)return;over=true;if(timer)clearTimeout(timer);done();}
+ if(!window.fetch){end();return;}
+ clipList(function(have){
+  var keys=[],left;
+  if(have)shots.forEach(function(s){s.lines.forEach(function(l){var k=lineKey(l);if(have[k]&&keys.indexOf(k)<0)keys.push(k);});});
+  left=keys.length;if(!left){end();return;}
+  keys.forEach(function(k){clipLoad(k,function(){if(--left===0)end();});});
+ });
+ if(!over)timer=setTimeout(end,4000);
 }
 function clipPlay(buf,done){
  clipStop();
@@ -1442,7 +1451,7 @@ function cutLine(){
  me.est=Math.max(2100,len*62+600);
  if(!cutSoundOn()||!SND.voice)return;
  var said=function(){if(CUT===me&&me.key===key){me.ended=true;me.endedAt=me.ms;}};
- var buf=me.clips?CLIP.buf[lineKey(line)]:null;
+ var buf=CLIP.buf[lineKey(line)];
  if(buf){
   duck(true);
   if(clipPlay(buf,said)){me.speaking=true;me.safety=buf.duration*1000+1500;return;}
@@ -1510,7 +1519,7 @@ function playCut(id,auto){
   '<p class="cutwho" id="cutwho"></p><p id="cutcap" aria-live="polite"></p><div class="row"><span class="note" id="cutcount"></span><button class="btn ghost" id="cutmute" data-act="cutMute"></button><button class="btn ghost" data-act="ovclose">Skip</button><button class="btn pri" id="cutnext" data-act="cutNext">Next</button></div></div></div>';
  CUT={id:id,name:meta.name,shots:shots,info:info,i:0,ms:0,t:0,li:0,key:0,sfxAt:0,auto:!!auto,marked:false,started:false,still:!fxOn(),lineDone:false,timer:null,last:0,clips:null,wantStart:false};
  var me=CUT;
- clipScene(shots,function(all){me.clips=all;if(CUT===me&&me.wantStart){me.wantStart=false;cutStart();}});
+ clipScene(shots,function(){me.clips=true;if(CUT===me&&me.wantStart){me.wantStart=false;cutStart();}});
  muteLabel();
  if(AU.unlocked){cutStart();return;}
  /* nothing has been tapped yet, so the browser would keep it silent: ask first */
@@ -2446,7 +2455,7 @@ function soundCard(){
  var V=voList();
  return '<div class="card"><h3>Sound and voice</h3><p class="note">Saved on this device only. On a phone, the silent switch can mute music and recorded voices.</p>'+
   chk("sndMusic",SND.music,"Music and sound effects in cutscenes")+chk("sndVoice",SND.voice,"Voice-overs")+chk("sndGame",SND.game,"Small sounds when you finish a quest")+
-  '<p class="note">Scenes with recorded character voices play those. The voice below reads the rest.</p>'+
+  '<p class="note">Lines with a recorded character voice play it. The voice below reads the rest.</p>'+
   '<div class="row"><label for="sndVol">Volume</label><input type="range" id="sndVol" data-act="sndVol" min="0" max="100" step="5" value="'+Math.round(SND.vol*100)+'"></div>'+
   (voOk()?'<div class="row"><label for="sndPick">Voice</label><select id="sndPick" data-act="sndPick"><option value="">Best available</option>'+V.map(function(v){return '<option value="'+esc(v.name)+'"'+(SND.voiceName===v.name?" selected":"")+'>'+esc(v.name)+'</option>';}).join("")+'</select></div>':'<p class="note">This browser has no built-in voices, so the cutscenes show captions only.</p>')+
   '<div class="row"><button class="btn" data-act="sndTest">Test sound</button></div></div>';
