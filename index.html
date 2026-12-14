@@ -2781,17 +2781,19 @@ function viewScore(){
   '<p class="note">The rough math, using the suggested prices in motivefold-fiverr-upwork.md: $2,000 is about one Ministry site ($2,000 to $3,500) or two Starter sites ($1,000 to $1,500 each). $4,000 is about two Ministry sites, or a Ministry site plus Starter sites plus care plans ($75 to $150 a month each). A new Upwork profile with no reviews often takes weeks to land the first job, so plan for it.</p></div>';
  return h;
 }
-var LETGO=[
- ["AI Web Agency Blueprint","$9/month"],["AI Web Agency Bootcamp","$9/month"],
- ["Web design groups: keep one. If you study Build Websites With AI, check that WP Odyssey isn't still billing you",""],
- ["Upscale | AI Creative Club","$9/month"],["AI Money Club","$1/month"],
- ["Faceless YouTube HQ: keep it only while you're really working through it","$7/month"],
- ["Turn off auto-renew on the annual plans (AI Employee Lab, Iron Recharge, AI Twin Society). Cancelling now won't refund this year.",""],
+/* The real list of paid groups is private and comes from window.QUEST_PRESET.letgo.
+   Without it, the same nine steps show with no names. Ticks are saved by position, so keep nine, in this order. */
+var LETGO=(PRESET.letgo&&PRESET.letgo.items)||[
+ ["A web agency course or group you are not using",""],["A second web agency program that overlaps with the first",""],
+ ["Web design groups: keep one, and check that no other is still billing you",""],
+ ["An AI creative group you are not using",""],["An AI income group you are not using",""],
+ ["A video or content group: keep it only while you're really working through it",""],
+ ["Turn off auto-renew on annual plans you will not renew. Cancelling now may not refund this year.",""],
  ["Hide the free Skool groups you never open (eye icon on the Communities page)",""],
  ["Agree with yourself: no UGC, no SMMA, no new courses for 90 days. New ideas go in Ono Valley (the parking lot).",""]
 ];
 function viewLetgo(){
- var h='<div class="card"><h2>Cleanse the camp</h2><p>These add up to about <b>$55 to $57 a month</b>. In Skool, go to Settings, Communities, the group\'s Settings, then Membership.</p>';
+ var h='<div class="card"><h2>Cleanse the camp</h2><p>'+((PRESET.letgo&&PRESET.letgo.note)||"Add up what these cost you each month.")+' In Skool, go to Settings, Communities, the group\'s Settings, then Membership.</p>';
  LETGO.forEach(function(x,i){var on=!!S.letgo[i];h+='<label class="check'+(on?" off":"")+'"><input type="checkbox" data-act="lg" data-i="'+i+'"'+(on?" checked":"")+'><span>'+esc(x[0])+(x[1]?' <b>'+x[1]+'</b>':'')+'</span></label>';});
  return h+'</div>';
 }
