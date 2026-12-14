@@ -102,6 +102,10 @@ td input{width:70px}
 .check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .check input{margin-top:4px;width:18px;height:18px;flex:0 0 auto}
 .check.off span{text-decoration:line-through;color:var(--muted)}
+.tab[data-v="skool"]{grid-column:1/-1}
+.pl li.skv{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.skv a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
+.skool .row{flex-wrap:wrap}
 .badge{display:inline-block;background:var(--shepbg);color:var(--shep);font-weight:700;font-size:11px;padding:0 6px}
 .pl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 /* dialogue */
@@ -641,7 +645,7 @@ var SCH_DEF=[
 function fresh(){
  var sc=(PRESET.schools||["School 1","School 2","School 3","School 4","School 5"]).slice(0,5);
  while(sc.length<5)sc.push("School "+(sc.length+1));
- return {v:2,start:defaultStart(),saved:0,gaps:[],care:[],todos:[],todoDone:{},seenCh:{},hero:{name:"",hair:0,skin:1},currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
+ return {v:2,start:defaultStart(),saved:0,gaps:[],care:[],todos:[],todoDone:{},seenCh:{},skool:{w:{},a:{},n:{},top:[],skip:{},mins:20},hero:{name:"",hair:0,skin:1},currentBook:"",speak:{},days:{},weeks:{},schools:sc,courses:{},sch:SCH_DEF.map(function(o){return Object.assign({},o);}),restWd:0,equip:{},choice:{},talk:{},park:[],score:{},letgo:{},minMode:false,reward:"",fx:true};
 }
 function fixup(o){
  if(typeof o.currentBook!=="string")o.currentBook="";
@@ -658,6 +662,9 @@ function fixup(o){
  if(!o.todoDone||typeof o.todoDone!=="object"||Array.isArray(o.todoDone))o.todoDone={};
  if(!Object.keys(o.todoDone).length){o.todos.forEach(function(t){if(t.done)o.todoDone[t.done]=(o.todoDone[t.done]||0)+1;});}
  Object.keys(o.todoDone).forEach(function(k){var v=+o.todoDone[k];if(!(v>0))delete o.todoDone[k];else o.todoDone[k]=Math.floor(v);});
+ var sk=o.skool&&typeof o.skool==="object"?o.skool:{};
+ ["w","a","n","skip"].forEach(function(k){if(!sk[k]||typeof sk[k]!=="object"||Array.isArray(sk[k]))sk[k]={};});
+ if(!Array.isArray(sk.top))sk.top=[];if(!(sk.mins>0))sk.mins=20;o.skool=sk;
  o.hero=Object.assign({name:"",hair:0,skin:1},o.hero||{});
  if(typeof o.saved!=="number")o.saved=0;
  if(window.QUEST_FIX)window.QUEST_FIX(o);
@@ -992,6 +999,129 @@ function maybeChapterCard(){
  ui.queue.push({k:"Chapter "+(w+1),t:W.st.t,b:first,x:"Boss this week: "+W.boss.n});
  showOverlay();
 }
+/* ---------- Video queue: a rolling list of course videos to watch, then act on. The list itself is supplied by window.QUEST_PRESET.skool. ---------- */
+var SKD=PRESET.skool&&PRESET.skool.l?PRESET.skool:null;
+var SKL=!SKD?[]:SKD.l.map(function(r,i){var c=SKD.c[r[0]];return {i:i,k:r[1].slice(0,12),id:r[1],slug:c[0],cn:c[1],ph:c[2],course:c[3],hint:c[4],min:r[2],m:r[2]||12,done0:!!r[3],t:r[4]};});
+var SKBY={};SKL.forEach(function(x){SKBY[x.k]=x;});
+function skGroup(slug){return (SKD&&SKD.g&&SKD.g[slug])||slug;}
+function skUrl(x){return "https://www.skool.com/"+x.slug+"/classroom/"+x.cn+(x.id.charAt(0)==="x"?"":"?md="+x.id);}
+function skSeen(x){return x.done0||!!S.skool.w[x.k];}
+function skBudget(){return S.skool.mins||20;}
+function skQueue(){
+ var rank={};S.skool.top.forEach(function(cn,i){rank[cn]=i;});
+ return SKL.filter(function(x){return !skSeen(x)&&!S.skool.skip[x.cn];}).sort(function(a,b){
+  var ra=rank[a.cn]===undefined?1e6:rank[a.cn],rb=rank[b.cn]===undefined?1e6:rank[b.cn];return ra-rb||a.i-b.i;});
+}
+function skRestReason(date){
+ var key=iso(date),i,n;
+ if((date.getDay()+6)%7===S.restWd)return "Rest day. No videos today.";
+ for(i=0;i<S.gaps.length;i++){var g=S.gaps[i],c=S.gaps.filter(function(x){return x===g;}).length,end=dayDate(g);if(date<end&&date>=addDays(end,-7*c))return "Paused week. No videos.";}
+ for(n=1;n<=90;n++){var st=S.days[n];if(st&&st.skip&&iso(dayDate(n))===key)return "Day off. No videos.";}
+ return "";
+}
+/* take videos from the front of the queue until the day's video minutes are used; a long one gets a day to itself */
+function skPack(q,from,used){
+ var out=[],b=skBudget(),i=from;
+ while(i<q.length&&used<b-3){if(used>0&&used+q[i].m>b+5)break;used+=q[i].m;out.push(q[i]);i++;if(S.minMode)break;}
+ return out;
+}
+function skWatchedOn(isoDate){return SKL.filter(function(x){return S.skool.w[x.k]===isoDate;});}
+function skToday(){
+ var now=startOfToday(),done=skWatchedOn(iso(now)),rest=skRestReason(now),used=done.reduce(function(a,x){return a+x.m;},0);
+ var q=skQueue(),items=rest||(S.minMode&&done.length)?[]:skPack(q,0,used);
+ var extra=ui.skExtra||0;if(extra)items=q.slice(0,items.length+extra);
+ return {rest:rest,done:done,items:items,left:q.length};
+}
+/* walk forward day by day; calls each(date,items) for study days until it returns false or the queue runs out */
+function skWalk(list,startDate,each){
+ var p=0,d=startDate,guard=0;
+ while(p<list.length&&guard++<4000){
+  if(!skRestReason(d)){var items=skPack(list,p,0);if(!items.length)break;p+=items.length;if(each(d,items)===false)return d;}
+  d=addDays(d,1);
+ }
+ return addDays(d,-1);
+}
+function skPlanFrom(){var t=skToday();return skQueue().slice(t.items.length);}
+function skForecast(count){var out=[];skWalk(skPlanFrom(),addDays(startOfToday(),1),function(d,items){out.push({date:d,items:items});return out.length<count;});return out;}
+function skPlanFor(date){var found=[];skWalk(skPlanFrom(),addDays(startOfToday(),1),function(d,items){if(d>=date){if(iso(d)===iso(date))found=items;return false;}return true;});return found;}
+function skFinish(list){if(!list.length)return null;return skWalk(list,startOfToday(),function(){return true;});}
+function skPending(){
+ return Object.keys(S.skool.w).filter(function(k){return !S.skool.a[k]&&SKBY[k];}).sort(function(a,b){return S.skool.w[a]<S.skool.w[b]?-1:S.skool.w[a]>S.skool.w[b]?1:SKBY[a].i-SKBY[b].i;}).map(function(k){return SKBY[k];});
+}
+function skWatch(k,on){
+ if(!SKBY[k])return;
+ if(on){if(!S.skool.w[k])S.skool.w[k]=iso(startOfToday());}
+ else{delete S.skool.w[k];delete S.skool.a[k];delete S.skool.n[k];}
+}
+function skAct(k,on){
+ var x=SKBY[k];if(!x)return;
+ if(on){if(skSeen(x)&&!S.skool.a[k])S.skool.a[k]=iso(startOfToday());}else delete S.skool.a[k];
+}
+function skXP(){
+ function sum(map,each){var by={},x=0;Object.keys(map).forEach(function(k){by[map[k]]=(by[map[k]]||0)+1;});Object.keys(by).forEach(function(d){x+=Math.min(by[d],4)*each;});return x;}
+ return sum(S.skool.w,3)+sum(S.skool.a,6);
+}
+function skBump(cn){S.skool.top=[cn].concat(S.skool.top.filter(function(c){return c!==cn;}));delete S.skool.skip[cn];}
+function skLen(x){return x.min?x.min+" min":"length not listed";}
+function skActLine(x){
+ return '<p class="note"><b>Act on it:</b> '+esc(x.hint||"Write one action, then do it.")+'</p>'+
+  '<input type="text" maxlength="160" data-act="skNote" data-k="'+x.k+'" value="'+esc(S.skool.n[x.k]||"")+'" placeholder="What I did or will do" aria-label="What I did with: '+esc(x.t)+'" style="width:100%">';
+}
+function skRow(x){
+ var seen=skSeen(x),acted=!!S.skool.a[x.k];
+ return '<li class="skv"><div><a href="'+esc(skUrl(x))+'" target="_blank" rel="noopener"><b>'+esc(x.t)+'</b></a><br><span class="note">'+esc(skGroup(x.slug))+' · '+esc(x.course)+' · '+skLen(x)+'</span></div>'+
+  '<div class="row"><label class="toggle"><input type="checkbox" data-act="skW" data-k="'+x.k+'"'+(seen?" checked":"")+(x.done0?" disabled":"")+'> '+(x.done0?"Finished on Skool":"Watched")+'</label>'+
+  (seen?'<label class="toggle"><input type="checkbox" data-act="skA" data-k="'+x.k+'"'+(acted?" checked":"")+'> Acted on it</label>':'')+'</div>'+
+  (seen&&!x.done0?skActLine(x):'')+'</li>';
+}
+function skPlain(items){return '<ul class="pl">'+items.map(function(x){return '<li class="skv"><div><a href="'+esc(skUrl(x))+'" target="_blank" rel="noopener">'+esc(x.t)+'</a><br><span class="note">'+esc(skGroup(x.slug))+' · '+skLen(x)+'</span></div></li>';}).join("")+'</ul>';}
+function skMain(){return SKL.filter(function(x){return "ABCD".indexOf(x.ph)>=0;});}
+function skSummary(){
+ var main=skMain(),mw=main.filter(skSeen).length,q=skQueue(),end=skFinish(q.filter(function(x){return "ABCD".indexOf(x.ph)>=0;}));
+ return 'First path: '+mw+' of '+main.length+' watched'+(end?', finishing about '+esc(fmtDate(end))+' at this pace':', finished')+'.';
+}
+function skoolCard(n){
+ if(!SKD)return "";
+ var date=dayDate(n),now=startOfToday(),h='<section class="card skool"><h3>';
+ if(iso(date)!==iso(now)&&ui.day){
+  var past=date<now,items=past?skWatchedOn(iso(date)):skPlanFor(date);
+  h+=(past?"Videos watched ":"Videos planned for ")+esc(fmtDate(date))+'</h3>';
+  h+=items.length?skPlain(items):'<p class="note">'+(past?"Nothing ticked that day.":esc(skRestReason(date)||"Nothing planned."))+'</p>';
+  if(!past)h+='<p class="note">This moves if you watch more or less before then.</p>';
+  return h+'</section>';
+ }
+ var t=skToday(),shown={},pend=skPending();
+ t.done.concat(t.items).forEach(function(x){shown[x.k]=1;});
+ var older=pend.filter(function(x){return !shown[x.k];});
+ h+="Today's videos</h3>";
+ if(pend.length>=3)h+='<p><b>'+pend.length+' videos are waiting for action.</b> Act on one before you watch more.</p>';
+ if(older.length)h+='<p class="note">Still to act on'+(older.length>3?' (showing 3 of '+older.length+')':'')+':</p><ul class="pl">'+older.slice(0,3).map(skRow).join("")+'</ul>';
+ var rows=t.done.concat(t.items);
+ if(rows.length)h+='<ul class="pl">'+rows.map(skRow).join("")+'</ul>';
+ if(t.rest&&!t.done.length)h+='<p>'+esc(t.rest)+'</p>';
+ else if(!t.items.length)h+='<p>'+(t.left?"That is today's share. Well done.":"The queue is empty.")+'</p>';
+ h+='<div class="row">'+(t.left>t.items.length?'<button class="btn ghost" data-act="skMore">Show one more</button>':'')+'<button class="btn" data-act="tab" data-v="skool">Open the library</button></div>';
+ return h+'<p class="note">About '+skBudget()+' minutes of video, then 10 to act on it. Missed videos simply wait for you. '+skSummary()+'</p></section>';
+}
+function viewSkool(){
+ if(!SKD)return '<div class="card"><p>No video list is loaded in this copy.</p></div>';
+ var q=skQueue(),watched=SKL.filter(skSeen).length,acted=Object.keys(S.skool.a).filter(function(k){return SKBY[k];}).length;
+ var mins=q.reduce(function(a,x){return a+x.m;},0),endAll=skFinish(q),ph=SKD.ph||{};
+ var h='<div class="card"><h2>Skool Library</h2><p>'+watched+' of '+SKL.length+' videos watched. '+acted+' acted on here.</p><p class="note">'+skSummary()+' Everything left is about '+Math.round(mins/60)+' hours'+(endAll?', which ends around '+esc(endAll.toLocaleDateString(undefined,{month:"long",year:"numeric"}))+' at this pace':'')+'. Skip a course to shorten it.</p>'+
+  '<div class="row"><label for="skm">Video minutes a day</label><select id="skm" data-act="skMins">'+[10,20,30,45].map(function(m){return '<option value="'+m+'"'+(skBudget()===m?" selected":"")+'>'+m+'</option>';}).join("")+'</select></div></div>';
+ var fc=skForecast(7);
+ h+='<div class="card"><h3>Coming up</h3>'+(fc.length?fc.map(function(f){return '<p><b>'+esc(fmtDate(f.date))+'</b></p>'+skPlain(f.items);}).join(""):'<p class="note">Nothing else queued.</p>')+'</div>';
+ var order=[],byCn={};
+ SKL.forEach(function(x){if(!byCn[x.cn]){byCn[x.cn]=[];order.push(x.cn);}byCn[x.cn].push(x);});
+ var last="";
+ order.forEach(function(cn){
+  var list=byCn[cn],f=list[0],seen=list.filter(skSeen).length,id="sk-"+cn,off=!!S.skool.skip[cn],top=S.skool.top.indexOf(cn)===0;
+  if(f.ph!==last){if(last)h+='</div>';last=f.ph;h+='<div class="card"><h3>'+esc(ph[f.ph]||f.ph)+'</h3>';}
+  h+='<details id="'+id+'"'+(ui.open[id]?' open':'')+'><summary><b>'+esc(f.course)+'</b> <span class="note">'+esc(skGroup(f.slug))+' · '+seen+'/'+list.length+(off?' · skipped':'')+(top?' · doing next':'')+'</span></summary>'+
+   (ui.open[id]?'<div class="row"><button class="btn ghost" data-act="skNext" data-cn="'+cn+'">Do this course next</button><button class="btn ghost" data-act="skSkip" data-cn="'+cn+'">'+(off?"Bring it back":"Skip this course")+'</button></div><ul class="pl">'+list.map(skRow).join("")+'</ul>':'')+'</details>';
+ });
+ return h+(last?'</div>':'');
+}
 function datesBanner(d){
  var t=todayIdx(),h="",rest=restWeekNow(),st=ds(d.n);
  if(rest)h+='<div class="card"><h3>Rest week</h3><p>The plan is paused. Day '+rest.day+' starts on '+esc(fmtDate(rest.until))+'. Nothing is due until then.</p><p class="note">To undo a pause, open Settings and look under Dates.</p></div>';
@@ -1062,7 +1192,7 @@ function bossHP(w){return Math.round(0.6*weekMax(w)*(buff(w)==="shield"?0.9:1));
 function weekDmg(w){var t=(S.weeks[w]&&S.weeks[w].b)?(40+(buff(w)==="scroll"?10:0)):0;CHAPTER_DAYS[w].forEach(function(d){if(d.wd!==6)t+=dayCore(d);});return t;}
 function defeated(w){return weekDmg(w)>=bossHP(w);}
 function bossBonus(w){return defeated(w)?((w===3||w===7||w===12)?100:50):0;}
-function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);var rank=(S.days[d.n]||{}).devotion;t+=rank===2?20:rank===1?10:0;var sd=S.days[d.n]||{};t+=(sd.chest||0)+(sd.encXp||0);});t+=careXP()+todoXP();for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
+function totalXP(){var t=0,w;DAYS.forEach(function(d){t+=dayCore(d);var rank=(S.days[d.n]||{}).devotion;t+=rank===2?20:rank===1?10:0;var sd=S.days[d.n]||{};t+=(sd.chest||0)+(sd.encXp||0);});t+=careXP()+todoXP()+skXP();for(w=0;w<13;w++){if(S.weeks[w]&&S.weeks[w].b)t+=40+(buff(w)==="scroll"?10:0);t+=bossBonus(w);}return t;}
 function level(xp){var i=0;for(var j=0;j<LV.length;j++)if(xp>=LV[j][0])i=j;var nx=LV[i+1];return {i:i,name:LV[i][1],from:LV[i][0],to:nx?nx[0]:null};}
 function workouts(){var c=0;DAYS.forEach(function(d){var st=S.days[d.n];if(d.wk&&st&&st.k)c++;});return c;}
 function rankOf(c){var r=0;for(var i=0;i<RANKS.length;i++)if(c>=RANKS[i][0])r=i;return {i:r,l:RANKS[r][1],from:RANKS[r][0],to:RANKS[r+1]?RANKS[r+1][0]:null};}
@@ -1279,6 +1409,7 @@ function header(){
   '<div class="hudrow"><span>'+esc(line)+'</span><span>Fitness rank <b>'+R.l+'</b> · Streak <b>'+streak()+'</b></span></div><p class="tiny" id="syncnote">'+syncLabel()+'</p></div></div></header>';
 }
 var TABS=[["today","Camp","Today"],["ledger","Ledger","Care log"],["todo","To-Do","Priorities"],["map","The Wall","90 days"],["hero","Armory","Hero"],["story","Chronicle","Story"],["score","Treasury","Numbers"],["letgo","Cleanse","Let go"],["park","Ono Valley","Ideas"],["set","Settings","Setup"]];
+if(SKD)TABS.push(["skool","Skool Library","Videos to watch and act on"]);
 function tabs(){return '<nav class="tabs" role="tablist">'+TABS.map(function(t){return '<button class="tab" role="tab" data-act="tab" data-v="'+t[0]+'" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+'<small>'+t[2]+'</small></button>';}).join("")+'</nav>';}
 function qbtns(n,k,v){
  return '<div class="qbtns"><button class="btn" data-act="q" data-n="'+n+'" data-k="'+k+'" data-v="1" aria-pressed="'+(v===1)+'">Tiny done</button>'+
@@ -1477,6 +1608,7 @@ function viewToday(){
   '<label class="toggle"><input type="checkbox" id="mm" data-act="mm"'+(S.minMode?" checked":"")+'> Minimum day mode: show only the tiny versions</label></div>';
  h+=datesBanner(d);
  h+=speakCard(d);
+ h+=skoolCard(n);
  h+=todoCard();
  h+=devotionCard(n,st);
  h+=bookCard(n,st);
@@ -1638,7 +1770,7 @@ function paint(){
 function render(keepFocus){
  clearInterval(ui.dt);
  var own=owned();ui.hero.tier=level(totalXP()).i;ui.hero.eq=activeEquip(own);ui.hero.look=heroLook();ui.dark=isDark();
- var v={today:viewToday,ledger:viewLedger,todo:viewTodo,map:viewMap,hero:viewHero,story:viewStory,score:viewScore,letgo:viewLetgo,park:viewPark,set:viewSet}[ui.tab]();
+ var v={today:viewToday,ledger:viewLedger,todo:viewTodo,skool:viewSkool,map:viewMap,hero:viewHero,story:viewStory,score:viewScore,letgo:viewLetgo,park:viewPark,set:viewSet}[ui.tab]();
  var app=document.getElementById("app"),fid=document.activeElement&&document.activeElement.id,pos=window.scrollY,prev={};
  [].forEach.call(document.querySelectorAll("[data-bar]"),function(e){prev[e.getAttribute("data-bar")]=e.style.width;});
  app.innerHTML=header()+tabs()+'<div id="view" class="view'+(ui.enter?" enter":"")+'">'+v+'</div>';ui.enter=false;
@@ -1714,7 +1846,7 @@ function tick(){
  }
  if(el)el.textContent=fmtTimer(rem);
 }
-document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.tagName==="DETAILS"&&t.id)ui.open[t.id]=t.open;},true);
+document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.tagName==="DETAILS"&&t.id){var was=!!ui.open[t.id];ui.open[t.id]=t.open;if(t.open&&!was&&t.id.indexOf("sk-")===0)render(true);}},true);
 document.addEventListener("keydown",function(e){
  if(e.key==="Escape"&&document.getElementById("ovhost").firstChild)closeOverlay();
  if(e.key==="Enter"&&e.target&&(e.target.id==="tq-title"||e.target.id==="td-title")){var bt=document.querySelector(e.target.id==="tq-title"?'[data-act="tqAdd"]':'[data-act="tdAdd"]');if(bt)bt.click();}
@@ -1729,6 +1861,9 @@ document.addEventListener("click",function(e){
   act(function(){addTodo(tt,tp==="td"?g("due",""):"",g("mins",30),g("imp","med"),g("area","Other"));});
   toast("Added. It sorted itself into the list.");
  }
+ else if(a==="skMore"){ui.skExtra=(ui.skExtra||0)+1;render(true);}
+ else if(a==="skNext"){var bc=b.getAttribute("data-cn");act(function(){skBump(bc);});toast("That course is next.");}
+ else if(a==="skSkip"){var sc0=b.getAttribute("data-cn");act(function(){if(S.skool.skip[sc0])delete S.skool.skip[sc0];else{S.skool.skip[sc0]=1;S.skool.top=S.skool.top.filter(function(c){return c!==sc0;});}});}
  else if(a==="tdUndo"){var ud=b.getAttribute("data-id");act(function(){setTodoDone(ud,false);});}
  else if(a==="tdDel"){var xd=b.getAttribute("data-id");act(function(){S.todos=S.todos.filter(function(t){return t.id!==xd;});});}
  else if(a==="qlog"||a==="careAdd"){
@@ -1794,6 +1929,10 @@ document.addEventListener("change",function(e){
   day.pastoral[el.getAttribute("data-duty")]=el.checked;
   save();
  }
+ else if(a==="skW"){var wk=el.getAttribute("data-k");act(function(){skWatch(wk,el.checked);if(el.checked&&ui.skExtra>0)ui.skExtra--;});}
+ else if(a==="skA"){var ak=el.getAttribute("data-k");act(function(){skAct(ak,el.checked);});}
+ else if(a==="skNote"){var nk=el.getAttribute("data-k"),nv=el.value.trim().slice(0,160);if(nv)S.skool.n[nk]=nv;else delete S.skool.n[nk];save();}
+ else if(a==="skMins"){S.skool.mins=+el.value||20;save();render(true);}
  else if(a==="tdDone"){var td=el.getAttribute("data-id");act(function(){setTodoDone(td,el.checked);});}
  else if(a==="speak"){var sunDate=el.getAttribute("data-sun");if(el.checked)S.speak[sunDate]=true;else delete S.speak[sunDate];save();render(true);}
  else if(a==="reportNames"){S.reportNames=el.checked;save();render(true);}
@@ -1915,7 +2054,7 @@ async function pullIfNewer(){
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pullIfNewer();});
 
 window.__q90={DAYS:DAYS,WEEKS:WEEKS,S:function(){return S;},setS:function(o){S=o;},load:load,sched:sched,dayCore:dayCore,dayMax:dayMax,weekMax:weekMax,bossHP:bossHP,weekDmg:weekDmg,defeated:defeated,totalXP:totalXP,level:level,workouts:workouts,rankOf:rankOf,ds:ds,streak:streak,owned:owned,activeEquip:activeEquip,LV:LV,
- sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
+ sprites:{HERO:HERO,HW:HW,SPR:SPR,BOSSV:BOSSV,CHEST:CHEST,PORT:PORT},fixup:fixup,dayMins:dayMins,req:req,val:val,ITEMS:ITEMS,todoScore:todoScore,todoTier:todoTier,rankedTodos:rankedTodos,addTodo:addTodo,setTodoDone:setTodoDone,pruneTodos:pruneTodos,todoXP:todoXP,SKL:SKL,skToday:skToday,skQueue:skQueue,skWatch:skWatch,skAct:skAct,skXP:skXP,skPending:skPending,skForecast:skForecast,skPlanFor:skPlanFor,skFinish:skFinish,skBump:skBump,skoolCard:skoolCard,viewSkool:viewSkool,skRestReason:skRestReason,Sync:Sync,initSync:initSync,readAll:readAll,push:push,adopt:adopt,startFromToday:startFromToday,dayDone:dayDone,todayIdx:todayIdx,dayDate:dayDate,restWeekNow:restWeekNow,careXP:careXP,reportText:reportText,addCare:addCare,encFor:encFor,ENCOUNTERS:ENCOUNTERS,DEVOTIONS:DEVOTIONS,STUDY_FOCUS:STUDY_FOCUS,dutiesFor:dutiesFor,shepMins:shepMins,shepText:shepText,banner:banner,coachFor:coachFor,sundayOf:sundayOf,isSpeaking:isSpeaking,buildDays:buildDays,chapterDays:function(){return CHAPTER_DAYS;},ROUNDS_BASE:ROUNDS_BASE,ROUNDS_SPEAK:ROUNDS_SPEAK,ROUNDS_REST:ROUNDS_REST,speakSettings:speakSettings,carryHtml:carryHtml};
 render();
 window.addEventListener("resize",drawBackdrop);
 setTimeout(initSync,0);
